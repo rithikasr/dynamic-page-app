@@ -363,20 +363,20 @@ export default function PhoneCaseCustomizer() {
                 } else {
                     // Fallback mock product if not found in API
                     setTargetProduct({
-                        id: 'phone-case-fallback',
+                        id: 'phone-case',
                         name: 'Custom Phone Case',
-                        price: 19.99,
-                        _id: '6989b4e9056f78d7517dee41' // Use a valid product ID for testing if needed
+                        price: 499,
+                        _id: '698b2d200fa312ca8c1f88a3a' // Matches actual DB product
                     });
                 }
             } catch (err) {
                 console.error("Failed to load product for checkout", err);
                 // Fallback on error
                 setTargetProduct({
-                    id: 'phone-case-fallback',
+                    id: 'phone-case',
                     name: 'Custom Phone Case',
-                    price: 19.99,
-                    _id: '6989b4e9056f78d7517dee41'
+                    price: 499,
+                    _id: '698b2d200fa312ca8c1f88a3a'
                 });
             }
         };
@@ -434,7 +434,7 @@ export default function PhoneCaseCustomizer() {
                     const formData = new FormData();
                     formData.append('image', blob, 'design.png');
 
-                    const uploadUrl = `${import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/upload/design`;
+                    const uploadUrl = `${import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/upload/design`;
                     console.log("Uploading design to:", uploadUrl);
 
                     try {
@@ -487,12 +487,12 @@ export default function PhoneCaseCustomizer() {
                 body: JSON.stringify({
                     productId: targetProduct._id || targetProduct.id,
                     price: finalPrice,
+                    designElements: designElements, // sent separately — too large for Stripe metadata
                     metadata: {
                         phoneModel: selectedPhoneModel.name,
                         caseColor: caseColor,
-                        customDesign: true,
-                        designImage: designImageUrl, // Pass the image URL here
-                        design_image: designImageUrl // Also pass as snake_case in case backend expects it
+                        customDesign: "true",
+                        design_image: designImageUrl,
                     }
                 }),
             });
@@ -561,6 +561,7 @@ export default function PhoneCaseCustomizer() {
                     quantity: 1,
                     customization: {
                         designImageUrl: designImageUrl || null,
+                        designElements: designElements, // individual text/image/sticker elements
                         productType: 'phone-case',
                         phoneModel: phoneModels[selectedModel]?.name || selectedModel,
                         caseColor,
@@ -607,6 +608,7 @@ export default function PhoneCaseCustomizer() {
                     quantity: 1,
                     customization: {
                         designImageUrl: designImageUrl || null,
+                        designElements: designElements,
                         productType: 'phone-case',
                         phoneModel: phoneModels[selectedModel]?.name || selectedModel,
                         caseColor,

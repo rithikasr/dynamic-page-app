@@ -364,19 +364,19 @@ export default function TShirtCustomizer() {
                 } else {
                     // Fallback mock product
                     setTargetProduct({
-                        id: 't-shirt-fallback',
+                        id: 't-shirt',
                         name: 'Custom T-Shirt',
                         price: 599,
-                        _id: 't-shirt-123'
+                        _id: '698b2d200fa312ca8cc75eb74' // Matches actual DB product
                     });
                 }
             } catch (err) {
                 console.error("Failed to load product for checkout", err);
                 setTargetProduct({
-                    id: 't-shirt-fallback',
+                    id: 't-shirt',
                     name: 'Custom T-Shirt',
                     price: 599,
-                    _id: 't-shirt-123'
+                    _id: '698b2d200fa312ca8cc75eb74'
                 });
             }
         };
@@ -425,7 +425,7 @@ export default function TShirtCustomizer() {
                     const formData = new FormData();
                     formData.append('image', blob, 'design.png');
 
-                    const uploadUrl = `${import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/upload/design`;
+                    const uploadUrl = `${import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/upload/design`;
                     console.log("Uploading design to:", uploadUrl);
 
                     try {
@@ -475,13 +475,13 @@ export default function TShirtCustomizer() {
                 body: JSON.stringify({
                     productId: targetProduct._id || targetProduct.id,
                     price: finalPrice,
+                    designElements: designElements, // sent separately — too large for Stripe metadata
                     metadata: {
                         shirtType: selectedType?.name,
                         size,
                         color,
-                        customDesign: true,
-                        designImage: designImageUrl, // Pass the image URL
-                        design_image: designImageUrl // Also pass as snake_case
+                        customDesign: "true",
+                        design_image: designImageUrl,
                     }
                 }),
             });
@@ -552,6 +552,7 @@ export default function TShirtCustomizer() {
                     quantity: 1,
                     customization: {
                         designImageUrl: designImageUrl || null,
+                        designElements: designElements, // individual text/image/sticker elements
                         productType: 't-shirt',
                         shirtType: TSHIRT_TYPES.find(t => t.id === shirtType)?.name || shirtType,
                         shirtSize: size,

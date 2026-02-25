@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Label } from "@/components/ui/label";
 import { Loader2, Trash2, Pencil, PlusCircle } from "lucide-react";
 
+import AdminNavbar from "@/components/admin/AdminNavbar";
+
 export default function AdminProducts() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,7 +113,7 @@ export default function AdminProducts() {
 
   return (
     <div className="max-w-7xl mx-auto p-8 bg-gradient-to-br from-pink-50 via-white to-purple-50">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex justify-between items-center mb-6">
         <h1 className="text-4xl font-extrabold text-gray-800">Products</h1>
 
         <Button onClick={openCreate} className="gap-2 bg-pink-600">
@@ -119,6 +121,8 @@ export default function AdminProducts() {
           Add Product
         </Button>
       </div>
+
+      <AdminNavbar />
 
       {loading ? (
         <div className="h-[50vh] flex items-center justify-center text-pink-600 gap-2">

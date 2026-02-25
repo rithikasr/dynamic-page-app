@@ -4,9 +4,99 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search, Download, Mail } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import AdminNavbar from "@/components/admin/AdminNavbar";
+
+/** Trigger a browser download from a data URL or object URL. */
+const triggerDownload = (url: string, filename: string) => {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+};
+
+/** Download the combined design preview image (Cloudinary URL). */
+const downloadDesignPreview = async (url: string, filename: string) => {
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    triggerDownload(blobUrl, filename);
+    URL.revokeObjectURL(blobUrl);
+  } catch {
+    // Fallback: open in new tab
+    window.open(url, '_blank');
+  }
+};
+
+/** Download a single design element as PNG. */
+const downloadElement = (el: any, index: number) => {
+  if (el.type === 'image' && el.content) {
+    // Base64 data URL → download directly
+    triggerDownload(el.content, `element_${index + 1}_image.png`);
+    return;
+  }
+
+  // For text & sticker: render onto a canvas and export
+  const canvas = document.createElement('canvas');
+  const padding = 20;
+  const w = Math.max(el.width || 200, 100) + padding * 2;
+  const h = Math.max(el.height || 100, 60) + padding * 2;
+  canvas.width = w * 2;   // 2× for retina quality
+  canvas.height = h * 2;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.scale(2, 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+
+  if (el.type === 'text') {
+    ctx.fillStyle = el.color || '#000000';
+    ctx.font = `${el.fontSize || 24}px ${el.fontFamily || 'Arial'}`;
+    ctx.textBaseline = 'top';
+    // Word-wrap text into the canvas
+    const words = (el.content || '').split(' ');
+    let line = '';
+    let y = padding;
+    const maxWidth = w - padding * 2;
+    for (const word of words) {
+      const test = line + (line ? ' ' : '') + word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        ctx.fillText(line, padding, y);
+        line = word;
+        y += (el.fontSize || 24) * 1.3;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, padding, y);
+  } else if (el.type === 'sticker') {
+    ctx.font = `${Math.min(el.width || 48, 96)}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(el.content || '', w / 2, h / 2);
+  }
+
+  const dataUrl = canvas.toDataURL('image/png');
+  triggerDownload(dataUrl, `element_${index + 1}_${el.type}.png`);
+};
+
+/** Download all elements of an order item sequentially. */
+const downloadAllElements = (elements: any[], designImg: string | null, productName: string) => {
+  // Download combined preview first if available
+  if (designImg) {
+    downloadDesignPreview(designImg, `${productName.replace(/\s+/g, '_')}_combined.png`);
+  }
+  // Download each element with slight delay to avoid browser blocking
+  elements.forEach((el, idx) => {
+    setTimeout(() => downloadElement(el, idx), (idx + 1) * 300);
+  });
+};
 
 
 export default function AdminOrders() {
@@ -40,16 +130,13 @@ export default function AdminOrders() {
 
   return (
     <div className="max-w-7xl mx-auto p-8 bg-gradient-to-br from-[#FDF2F8] via-white to-[#FCE7F3]">
-      <h1 className="text-4xl font-extrabold mb-8 text-[#111827]">
-        Your Orders
-      </h1>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-4xl font-extrabold text-[#111827]">
+          Your Orders
+        </h1>
+      </div>
 
-      <Button
-        onClick={() => navigate("/admin/products")}
-        className="bg-pink-600 hover:bg-pink-700 text-white rounded-xl px-6 py-2"
-      >
-        Manage Products
-      </Button>
+      <AdminNavbar />
 
       <div className="grid grid-cols-12 gap-6">
         {/* LEFT */}
@@ -220,7 +307,17 @@ export default function AdminOrders() {
                       {/* Display Design Image — only valid http URLs */}
                       {designImg ? (
                         <div className="mt-2">
-                          <p className="text-xs text-gray-400 mb-1">🖼️ Custom Design:</p>
+                          <div className="flex items-center justify-between mb-1">
+                            <p className="text-xs text-gray-400">🖼️ Combined Design Preview:</p>
+                            <button
+                              onClick={() => downloadDesignPreview(designImg, `${item.product_name?.replace(/\s+/g, '_') || 'design'}_combined.png`)}
+                              className="flex items-center gap-1 text-[10px] text-purple-500 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded-full transition-colors"
+                              title="Download combined preview"
+                            >
+                              <Download className="w-3 h-3" />
+                              Download
+                            </button>
+                          </div>
                           <a href={designImg} target="_blank" rel="noopener noreferrer" title="Open full size">
                             <img
                               src={designImg}
@@ -234,6 +331,101 @@ export default function AdminOrders() {
                           ⚠️ Design image not recorded (order placed before image tracking was enabled).
                         </p>
                       ) : null}
+
+                      {/* Display Individual Design Elements */}
+                      {item.design_elements && item.design_elements.length > 0 && (
+                        <div className="mt-3 border-t border-pink-100 pt-3">
+                          <div className="flex items-center justify-between mb-2">
+                            <p className="text-xs font-semibold text-gray-500">
+                              🧩 Individual Design Elements ({item.design_elements.length}):
+                            </p>
+                            <button
+                              onClick={() => downloadAllElements(item.design_elements, designImg, item.product_name || 'design')}
+                              className="flex items-center gap-1 text-[10px] text-green-600 hover:text-green-800 bg-green-50 hover:bg-green-100 px-2 py-0.5 rounded-full transition-colors font-medium"
+                              title="Download all elements + combined preview"
+                            >
+                              <Download className="w-3 h-3" />
+                              Download All
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 gap-2">
+                            {item.design_elements.map((el: any, elIdx: number) => (
+                              <div
+                                key={elIdx}
+                                className="flex items-start gap-3 p-2 rounded-xl bg-white border border-gray-100 hover:border-purple-200 transition-colors"
+                              >
+                                {/* Icon/preview by type */}
+                                {el.type === 'image' && el.content ? (
+                                  <img
+                                    src={el.content}
+                                    alt={`Element ${elIdx + 1}`}
+                                    className="w-16 h-16 object-contain rounded-lg border border-gray-200 bg-gray-50 flex-shrink-0"
+                                  />
+                                ) : el.type === 'sticker' ? (
+                                  <span className="text-3xl flex-shrink-0 w-16 h-16 flex items-center justify-center bg-gray-50 rounded-lg">
+                                    {el.content}
+                                  </span>
+                                ) : el.type === 'text' ? (
+                                  <span
+                                    className="flex-shrink-0 w-16 h-16 flex items-center justify-center bg-gray-50 rounded-lg text-lg font-bold overflow-hidden"
+                                    style={{
+                                      color: el.color || '#000',
+                                      fontFamily: el.fontFamily || 'Arial',
+                                      fontSize: Math.min(el.fontSize || 16, 20),
+                                    }}
+                                    title={el.content}
+                                  >
+                                    Aa
+                                  </span>
+                                ) : null}
+
+                                {/* Details */}
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-medium text-gray-700">
+                                    {el.type === 'image' ? '🖼️ Image' :
+                                      el.type === 'text' ? '✏️ Text' :
+                                        el.type === 'sticker' ? '😀 Sticker' : '❓ Unknown'}
+                                    <span className="text-gray-400 ml-2">#{elIdx + 1}</span>
+                                  </p>
+
+                                  {el.type === 'text' && (
+                                    <p className="text-sm text-gray-800 font-medium truncate mt-0.5" title={el.content}>
+                                      "{el.content}"
+                                    </p>
+                                  )}
+
+                                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[10px] text-gray-400">
+                                    <span>Pos: ({Math.round(el.x)}, {Math.round(el.y)})</span>
+                                    <span>Size: {Math.round(el.width)}×{Math.round(el.height)}</span>
+                                    {el.rotation ? <span>Rotate: {Math.round(el.rotation)}°</span> : null}
+                                    {el.scale && el.scale !== 1 ? <span>Scale: {el.scale.toFixed(2)}×</span> : null}
+                                    {el.fontSize ? <span>Font: {el.fontSize}px</span> : null}
+                                    {el.fontFamily ? <span>{el.fontFamily}</span> : null}
+                                    {el.color && (
+                                      <span className="flex items-center gap-0.5">
+                                        <span
+                                          className="w-2 h-2 rounded-full border border-gray-300 inline-block"
+                                          style={{ backgroundColor: el.color }}
+                                        />
+                                        {el.color}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Download button for individual element */}
+                                <button
+                                  onClick={() => downloadElement(el, elIdx)}
+                                  className="flex-shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-purple-600 hover:bg-purple-50 transition-colors"
+                                  title={`Download ${el.type} element`}
+                                >
+                                  <Download className="w-4 h-4" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Menu, X, Globe, LogIn, LogOut } from 'lucide-react';
+import { Menu, X, Globe, LogIn, LogOut, LayoutDashboard } from 'lucide-react';
 import { STORAGE_KEYS } from '@/constants/apiConstants';
 import { CartSheet } from '@/components/CartSheet';
 
@@ -13,7 +13,16 @@ const Header = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const userStr = localStorage.getItem(STORAGE_KEYS.USER);
   const isLoggedIn = !!localStorage.getItem(STORAGE_KEYS.TOKEN);
+  let isAdmin = false;
+
+  if (userStr) {
+    try {
+      const user = JSON.parse(userStr);
+      isAdmin = user.role === 'admin';
+    } catch (e) { }
+  }
 
   const handleLogout = () => {
     localStorage.removeItem(STORAGE_KEYS.TOKEN);
@@ -58,6 +67,14 @@ const Header = () => {
                 {item.label}
               </Link>
             ))}
+            {isAdmin && (
+              <Button asChild variant="outline" size="sm" className="border-pink-200 text-pink-600 hover:bg-pink-50 hover:text-pink-700">
+                <Link to="/admin/orders" className="flex items-center gap-2">
+                  <LayoutDashboard className="h-4 w-4" />
+                  Admin Panel
+                </Link>
+              </Button>
+            )}
           </nav>
 
           {/* Language Toggle & CTA */}
@@ -124,6 +141,16 @@ const Header = () => {
                   {item.label}
                 </Link>
               ))}
+              {isAdmin && (
+                <Link
+                  to="/admin/orders"
+                  className="text-sm font-medium text-pink-600 flex items-center gap-2"
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  <LayoutDashboard className="h-4 w-4" />
+                  Admin Panel
+                </Link>
+              )}
               <div className="flex items-center justify-between pt-4 border-t border-gray-200">
                 <Button
                   variant="ghost"

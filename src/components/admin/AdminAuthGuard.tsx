@@ -1,63 +1,35 @@
 // src/components/admin/AdminAuthGuard.tsx
-import { useState } from "react";
-import AdminOrders from "@/pages/admin/Orders";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Navigate, useLocation } from "react-router-dom";
+import { STORAGE_KEYS } from "@/constants/apiConstants";
 
-const ADMIN_ID = "admin";
-const ADMIN_PASSWORD = "admin123";
+interface Props {
+  children: React.ReactNode;
+}
 
-export default function AdminAuthGuard() {
-  const [adminId, setAdminId] = useState("");
-  const [password, setPassword] = useState("");
-  const [authorized, setAuthorized] = useState(false);
-  const [error, setError] = useState("");
+export default function AdminAuthGuard({ children }: Props) {
+  const location = useLocation();
 
-  const handleLogin = () => {
-    if (adminId === ADMIN_ID && password === ADMIN_PASSWORD) {
-      setAuthorized(true);
-      setError("");
-    } else {
-      setError("Invalid admin credentials");
+  // Get user from localStorage
+  const userStr = localStorage.getItem(STORAGE_KEYS.USER);
+  const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
+
+  let isAdmin = false;
+
+  try {
+    if (userStr && token) {
+      const user = JSON.parse(userStr);
+      if (user.role === "admin") {
+        isAdmin = true;
+      }
     }
-  };
+  } catch (err) {
+    console.error("Error parsing user data:", err);
+  }
 
-  if (authorized) return <AdminOrders />;
+  if (!isAdmin) {
+    // Redirect to login but save the current location so we can redirect back
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-pink-50 to-white">
-      <Card className="w-full max-w-md rounded-3xl shadow-xl">
-        <CardContent className="p-8 space-y-6">
-          <h2 className="text-2xl font-bold text-center text-pink-600">
-            Admin Login
-          </h2>
-
-          <Input
-            placeholder="Admin ID"
-            value={adminId}
-            onChange={(e) => setAdminId(e.target.value)}
-          />
-
-          <Input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-
-          {error && (
-            <p className="text-sm text-red-500 text-center">{error}</p>
-          )}
-
-          <Button
-            onClick={handleLogin}
-            className="w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white"
-          >
-            Login
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  return <>{children}</>;
 }

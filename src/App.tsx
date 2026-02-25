@@ -20,8 +20,11 @@ import MyOrders from "@/pages/orders/MyOrders";
 import PhoneCaseCustomizer from "@/pages/PhoneCaseCustomizer";
 import TShirtCustomizer from "@/pages/TShirtCustomizer";
 import PricingManagement from "@/pages/admin/PricingManagement";
+import AdminContactMessages from "./pages/admin/ContactMessages";
+import AdminModelRequests from "./pages/admin/ModelRequests";
 import ForgotPassword from "./pages/ForgotPassword";
 import Cart from "./pages/Cart";
+import Success from "./pages/Success";
 
 
 const queryClient = new QueryClient();
@@ -45,23 +48,17 @@ const App = () => (
             <Route path="/contact" element={<ContactUs />} />
             <Route path="/my-orders" element={<MyOrders />} />
             <Route path="/cart" element={<Cart />} />
+            <Route path="/success" element={<Success />} />
             <Route path="/customize-phone-case/:productId" element={<PhoneCaseCustomizer />} />
             <Route path="/customize-phone-case" element={<PhoneCaseCustomizer />} />
             <Route path="/customize-t-shirt/:productId" element={<TShirtCustomizer />} />
             <Route path="/customize-t-shirt" element={<TShirtCustomizer />} />
-            {/*  Admin only */}
-            <Route path="/admin/orders" element={<AdminAuthGuard />} />
-            <Route path="/admin/products" element={<AdminProducts />} />
-            <Route path="/admin/pricing" element={<PricingManagement />} />
-
-            {/* <Route
-    path="/admin/orders"
-    element={
-      <AdminRoute>
-        <AdminOrders />
-      </AdminRoute>
-    }
-  /> */}
+            {/*  Admin only — all share one login gate via sessionStorage */}
+            <Route path="/admin/orders" element={<AdminAuthGuard><AdminOrders /></AdminAuthGuard>} />
+            <Route path="/admin/products" element={<AdminAuthGuard><AdminProducts /></AdminAuthGuard>} />
+            <Route path="/admin/pricing" element={<AdminAuthGuard><PricingManagement /></AdminAuthGuard>} />
+            <Route path="/admin/contact-messages" element={<AdminAuthGuard><AdminContactMessages /></AdminAuthGuard>} />
+            <Route path="/admin/model-requests" element={<AdminAuthGuard><AdminModelRequests /></AdminAuthGuard>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </LanguageProvider>

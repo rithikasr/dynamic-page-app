@@ -73,6 +73,11 @@ export const API_ENDPOINTS = {
             DELETE: (type: string) => `${API_BASE_URL}/api/admin/pricing/${type}`,
         },
     },
+
+    // Contact endpoints
+    CONTACT: {
+        SUBMIT: `${API_BASE_URL}/api/contact`,
+    },
 } as const;
 
 /**

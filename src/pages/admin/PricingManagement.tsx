@@ -12,6 +12,8 @@ interface TShirtType {
     price: number;
 }
 
+import AdminNavbar from "@/components/admin/AdminNavbar";
+
 export default function AdminPricingPanel() {
     const [phoneCasePrice, setPhoneCasePrice] = useState(499);
     const [tshirtTypes, setTshirtTypes] = useState<TShirtType[]>([
@@ -144,11 +146,13 @@ export default function AdminPricingPanel() {
                 <p className="text-gray-600">Configure pricing for custom products. Changes take effect immediately.</p>
             </div>
 
+            <AdminNavbar />
+
             {/* Message Alert */}
             {message && (
                 <div className={`mb-6 p-4 rounded-lg flex items-center gap-2 ${message.type === 'success'
-                        ? 'bg-green-50 text-green-800 border border-green-200'
-                        : 'bg-red-50 text-red-800 border border-red-200'
+                    ? 'bg-green-50 text-green-800 border border-green-200'
+                    : 'bg-red-50 text-red-800 border border-red-200'
                     }`}>
                     {message.type === 'success' ? (
                         <Check className="h-5 w-5" />
