@@ -22,6 +22,7 @@ import TShirtCustomizer from "@/pages/TShirtCustomizer";
 import PricingManagement from "@/pages/admin/PricingManagement";
 import AdminContactMessages from "./pages/admin/ContactMessages";
 import AdminModelRequests from "./pages/admin/ModelRequests";
+import FrameBuilder from "./pages/admin/FrameBuilder";
 import ForgotPassword from "./pages/ForgotPassword";
 import Cart from "./pages/Cart";
 import Success from "./pages/Success";
@@ -59,6 +60,7 @@ const App = () => (
             <Route path="/admin/pricing" element={<AdminAuthGuard><PricingManagement /></AdminAuthGuard>} />
             <Route path="/admin/contact-messages" element={<AdminAuthGuard><AdminContactMessages /></AdminAuthGuard>} />
             <Route path="/admin/model-requests" element={<AdminAuthGuard><AdminModelRequests /></AdminAuthGuard>} />
+            <Route path="/admin/frame-builder" element={<AdminAuthGuard><FrameBuilder /></AdminAuthGuard>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </LanguageProvider>

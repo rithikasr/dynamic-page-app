@@ -6,6 +6,7 @@ import {
     IndianRupee,
     Mail,
     Smartphone,
+    Maximize,
     ChevronLeft
 } from "lucide-react";
 
@@ -53,6 +54,14 @@ const AdminNavbar = () => {
             color: "text-indigo-600",
             bgColor: "bg-indigo-100",
             activeColor: "bg-indigo-600 text-white"
+        },
+        {
+            label: "Builder",
+            path: "/admin/frame-builder",
+            icon: Maximize,
+            color: "text-slate-600",
+            bgColor: "bg-slate-100",
+            activeColor: "bg-slate-600 text-white"
         }
     ];
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -52,6 +53,7 @@ const statusConfig = {
 };
 
 export default function AdminModelRequests() {
+    const navigate = useNavigate();
     const [requests, setRequests] = useState<ModelRequest[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
@@ -229,13 +231,13 @@ export default function AdminModelRequests() {
                                                             <Button
                                                                 size="sm"
                                                                 className="rounded-xl bg-green-600 hover:bg-green-700 text-white shadow-md shadow-green-100"
-                                                                onClick={() => updateStatus(r._id, "approved")}
+                                                                onClick={() => navigate(`/admin/frame-builder?requestId=${r._id}&brand=${r.brand}&model=${r.model}`)}
                                                                 disabled={updatingId === r._id}
                                                             >
                                                                 {updatingId === r._id ? (
                                                                     <Loader2 className="animate-spin w-4 h-4" />
                                                                 ) : (
-                                                                    "Approve"
+                                                                    "Design Frame"
                                                                 )}
                                                             </Button>
                                                             <Button

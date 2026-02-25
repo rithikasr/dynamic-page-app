@@ -104,8 +104,40 @@ export default function PhoneCaseCustomizer() {
         return acc;
     }, {} as Record<string, PhoneModel>);
 
-    const [phoneModels] = useState<Record<string, PhoneModel>>(initialModels);
-    const [loadingModels] = useState(false);
+    const [phoneModels, setPhoneModels] = useState<Record<string, PhoneModel>>(initialModels);
+    const [loadingModels, setLoadingModels] = useState(false);
+
+    // Fetch dynamic models from backend
+    useEffect(() => {
+        const fetchDynamicModels = async () => {
+            setLoadingModels(true);
+            try {
+                const res = await fetch(`${API_ENDPOINTS.DEVICE_MODELS.BASE}?type=phone-case`);
+                const data = await res.json();
+                if (data.success && data.models) {
+                    const dynamicMapped = data.models.reduce((acc: any, m: any) => {
+                        acc[m._id] = {
+                            id: m._id,
+                            name: m.modelName,
+                            brand: m.brand,
+                            frameWidth: m.frameWidth,
+                            frameHeight: m.frameHeight,
+                            printArea: m.printArea,
+                            camera: m.camera,
+                            available: m.available
+                        };
+                        return acc;
+                    }, {});
+                    setPhoneModels(prev => ({ ...prev, ...dynamicMapped }));
+                }
+            } catch (err) {
+                console.error("Failed to fetch dynamic models:", err);
+            } finally {
+                setLoadingModels(false);
+            }
+        };
+        fetchDynamicModels();
+    }, []);
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedModel, setSelectedModel] = useState<string>('iphone-15-pro-max');
 

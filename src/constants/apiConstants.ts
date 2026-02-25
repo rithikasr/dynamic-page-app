@@ -59,6 +59,10 @@ export const API_ENDPOINTS = {
     PHONE_MODELS: {
         REQUEST: `${API_BASE_URL}/api/phone-models/request`,
     },
+    DEVICE_MODELS: {
+        BASE: `${API_BASE_URL}/api/device-models`,
+        BY_ID: (id: string) => `${API_BASE_URL}/api/device-models/${id}`,
+    },
 
     // Pricing endpoints
     PRICING: {
