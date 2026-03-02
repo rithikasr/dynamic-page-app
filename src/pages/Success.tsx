@@ -7,10 +7,12 @@ import Footer from '@/components/Layout/Footer';
 import { motion } from 'motion/react';
 import Lottie from 'lottie-react';
 import successAnimation from '@/data/successAnimation.json';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const Success = () => {
     const navigate = useNavigate();
     const [showConfetti, setShowConfetti] = useState(true);
+    const { t } = useLanguage();
 
     useEffect(() => {
         const timer = setTimeout(() => setShowConfetti(false), 5000);
@@ -91,7 +93,7 @@ const Success = () => {
                         className="flex items-center justify-center gap-2 mb-3"
                     >
                         <PartyPopper className="w-6 h-6 text-amber-500" />
-                        <span className="text-sm font-bold uppercase tracking-widest text-green-600">Payment Confirmed</span>
+                        <span className="text-sm font-bold uppercase tracking-widest text-green-600">{t('success.confirmed')}</span>
                         <PartyPopper className="w-6 h-6 text-amber-500 scale-x-[-1]" />
                     </motion.div>
 
@@ -101,9 +103,9 @@ const Success = () => {
                         transition={{ delay: 0.5 }}
                         className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-4 leading-tight"
                     >
-                        Your Order is{' '}
+                        {t('success.orderTitle')}{' '}
                         <span className="bg-gradient-to-r from-green-500 to-emerald-600 bg-clip-text text-transparent">
-                            Confirmed!
+                            {t('success.orderConfirmed')}
                         </span>
                     </motion.h1>
 
@@ -113,7 +115,7 @@ const Success = () => {
                         transition={{ delay: 0.7 }}
                         className="text-lg text-gray-500 mb-12 max-w-lg mx-auto flex flex-col items-center gap-3"
                     >
-                        <span>We've received your order and we're starting to work on it.</span>
+                        <span>{t('success.orderReceived')}</span>
                         <motion.div
                             initial={{ scale: 0.9, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
@@ -121,7 +123,7 @@ const Success = () => {
                             className="flex items-center gap-2 bg-emerald-100/50 border border-emerald-200 text-emerald-700 px-4 py-2 rounded-full text-sm font-medium"
                         >
                             <Mail className="w-4 h-4" />
-                            A confirmation email has been sent to your inbox.
+                            {t('success.emailSent')}
                         </motion.div>
                     </motion.p>
                 </div>
@@ -138,7 +140,7 @@ const Success = () => {
                             <div className="p-3 bg-gradient-to-br from-green-100 to-emerald-100 rounded-2xl">
                                 <Truck className="h-6 w-6 text-green-600" />
                             </div>
-                            <h3 className="text-xl font-bold text-gray-900">What Happens Next</h3>
+                            <h3 className="text-xl font-bold text-gray-900">{t('success.whatNext')}</h3>
                         </div>
                         <ul className="space-y-4">
                             <li className="flex items-start gap-3">
@@ -148,22 +150,22 @@ const Success = () => {
                                     </svg>
                                 </div>
                                 <div>
-                                    <p className="font-semibold text-gray-900">Design Verification</p>
-                                    <p className="text-sm text-gray-500">Our team reviews your custom design for print quality.</p>
+                                    <p className="font-semibold text-gray-900">{t('success.step1Title')}</p>
+                                    <p className="text-sm text-gray-500">{t('success.step1Desc')}</p>
                                 </div>
                             </li>
                             <li className="flex items-start gap-3">
                                 <div className="mt-0.5 flex-shrink-0 h-6 w-6 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-500">2</div>
                                 <div>
-                                    <p className="font-semibold text-gray-400">Production</p>
-                                    <p className="text-sm text-gray-400">Your items are carefully printed and quality checked.</p>
+                                    <p className="font-semibold text-gray-400">{t('success.step2Title')}</p>
+                                    <p className="text-sm text-gray-400">{t('success.step2Desc')}</p>
                                 </div>
                             </li>
                             <li className="flex items-start gap-3">
                                 <div className="mt-0.5 flex-shrink-0 h-6 w-6 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-500">3</div>
                                 <div>
-                                    <p className="font-semibold text-gray-400">Shipping</p>
-                                    <p className="text-sm text-gray-400">Dispatched with tracking to your doorstep.</p>
+                                    <p className="font-semibold text-gray-400">{t('success.step3Title')}</p>
+                                    <p className="text-sm text-gray-400">{t('success.step3Desc')}</p>
                                 </div>
                             </li>
                         </ul>
@@ -179,10 +181,10 @@ const Success = () => {
                             <div className="p-3 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-2xl">
                                 <ShoppingBag className="h-6 w-6 text-blue-600" />
                             </div>
-                            <h3 className="text-xl font-bold text-gray-900">Track Your Order</h3>
+                            <h3 className="text-xl font-bold text-gray-900">{t('success.trackOrder')}</h3>
                         </div>
                         <p className="text-gray-500 mb-6 flex-1">
-                            Check order status, view shipping updates, and download invoices — all in one place.
+                            {t('success.trackDesc')}
                         </p>
                         <Button
                             variant="outline"
@@ -190,7 +192,7 @@ const Success = () => {
                             onClick={() => navigate('/my-orders')}
                         >
                             <Package className="w-4 h-4 mr-2" />
-                            Go to My Orders
+                            {t('success.goToOrders')}
                         </Button>
                     </motion.div>
                 </div>
@@ -209,7 +211,7 @@ const Success = () => {
                     >
                         <Link to="/explore">
                             <Sparkles className="w-5 h-5 mr-2" />
-                            Explore More Products
+                            {t('success.exploreMore')}
                             <ArrowRight className="ml-2 h-5 w-5" />
                         </Link>
                     </Button>
@@ -222,7 +224,7 @@ const Success = () => {
                     transition={{ delay: 1.5 }}
                     className="text-center text-sm text-gray-400 mt-12"
                 >
-                    Need help? Contact our support team anytime 💚
+                    {t('success.needHelp')}
                 </motion.p>
             </main>
 

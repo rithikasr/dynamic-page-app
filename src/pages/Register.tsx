@@ -3,9 +3,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
 import { API_ENDPOINTS } from "@/constants/apiConstants";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const Register = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const [form, setForm] = useState({
     name: "",
@@ -34,13 +36,13 @@ const Register = () => {
       const data = await res.json();
 
       if (data.success) {
-        setMsg("Registration successful! Redirecting to login...");
+        setMsg(t('register.successMsg'));
         setTimeout(() => navigate("/login"), 1600);
       } else {
-        setMsg(data.message || "Something went wrong");
+        setMsg(data.message || t('register.errorMsg'));
       }
     } catch (error) {
-      setMsg("Network error");
+      setMsg(t('register.networkError'));
     }
 
     setLoading(false);
@@ -50,13 +52,13 @@ const Register = () => {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-pink-50 to-yellow-50 p-4">
       <Card className="w-full max-w-md p-6 shadow-xl border-0 bg-white/80 backdrop-blur-md">
         <CardContent>
-          <h2 className="text-3xl font-bold mb-6 text-center">Create Account</h2>
+          <h2 className="text-3xl font-bold mb-6 text-center">{t('register.title')}</h2>
 
           {msg && <p className="mb-4 text-center text-primary">{msg}</p>}
 
           <form className="space-y-4" onSubmit={handleRegister}>
             <div>
-              <label className="block mb-1 font-medium">Name</label>
+              <label className="block mb-1 font-medium">{t('register.name')}</label>
               <input
                 type="text"
                 name="name"
@@ -67,7 +69,7 @@ const Register = () => {
             </div>
 
             <div>
-              <label className="block mb-1 font-medium">Email</label>
+              <label className="block mb-1 font-medium">{t('register.email')}</label>
               <input
                 type="email"
                 name="email"
@@ -78,7 +80,7 @@ const Register = () => {
             </div>
 
             <div>
-              <label className="block mb-1 font-medium">Password</label>
+              <label className="block mb-1 font-medium">{t('register.password')}</label>
               <input
                 type="password"
                 name="password"
@@ -89,14 +91,14 @@ const Register = () => {
             </div>
 
             <Button className="w-full mt-4" disabled={loading}>
-              {loading ? "Registering..." : "Register"}
+              {loading ? t('register.registering') : t('register.registerBtn')}
             </Button>
           </form>
 
           <p className="text-center mt-6">
-            Already have an account?{" "}
+            {t('register.hasAccount')}{" "}
             <Link to="/login" className="text-primary font-semibold">
-              Login
+              {t('register.login')}
             </Link>
           </p>
         </CardContent>

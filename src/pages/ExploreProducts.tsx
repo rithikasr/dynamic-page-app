@@ -58,11 +58,10 @@ const ExploreProducts = () => {
         {/* Hero Section */}
         <div className="text-center mb-16">
           <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-            Explore Our Products
+            {t('explore.title')}
           </h1>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Discover our full range of customizable products. Transform your favorite photos
-            into unique, personalized items that make perfect gifts or treasured keepsakes.
+            {t('explore.subtitle')}
           </p>
         </div>
 
@@ -86,7 +85,7 @@ const ExploreProducts = () => {
                     {product.stock <= 0 && (
                       <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                         <span className="bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold">
-                          OUT OF STOCK
+                          {t('explore.outOfStock')}
                         </span>
                       </div>
                     )}
@@ -105,7 +104,7 @@ const ExploreProducts = () => {
                           {product.price}
                         </span>
                         <span className={`text-xs font-medium ${product.stock > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                          {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
+                          {product.stock > 0 ? `${product.stock} ${t('explore.inStock')}` : t('home.outOfStock')}
                         </span>
                       </div>
 
@@ -124,7 +123,7 @@ const ExploreProducts = () => {
                           }
                           state={{ product }}
                         >
-                          {product.stock > 0 ? t('common.startDesigning') : 'Unavailable'}
+                          {product.stock > 0 ? t('common.startDesigning') : t('explore.unavailable')}
                         </Link>
                       </Button>
                     </div>
@@ -138,11 +137,10 @@ const ExploreProducts = () => {
         {/* Gift Ideas Section */}
         <div className="mt-20 text-center bg-gradient-to-r from-primary/10 to-primary-glow/10 rounded-3xl p-12">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">
-            Perfect Gift Ideas
+            {t('explore.giftTitle')}
           </h2>
           <p className="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">
-            Looking for the perfect gift? Our custom products make thoughtful presents
-            for birthdays, anniversaries, holidays, and special occasions.
+            {t('explore.giftDesc')}
           </p>
           <Button size="lg" asChild>
             <Link to="/customize-phone-case">

@@ -14,8 +14,10 @@ import { Label } from "@/components/ui/label";
 import { Loader2, Trash2, Pencil, PlusCircle } from "lucide-react";
 
 import AdminNavbar from "@/components/admin/AdminNavbar";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function AdminProducts() {
+  const { t } = useLanguage();
   const [products, setProducts] = useState<any[]>([]); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -105,20 +107,20 @@ export default function AdminProducts() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Delete this product?")) {
+    if (confirm(t('admin.products.deleteConfirm'))) {
       await deleteProduct(id);
       loadProducts();
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-8 bg-gradient-to-br from-pink-50 via-white to-purple-50">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-4xl font-extrabold text-gray-800">Products</h1>
+    <div className="max-w-7xl mx-auto p-4 md:p-8 bg-gradient-to-br from-pink-50 via-white to-purple-50">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <h1 className="text-2xl md:text-4xl font-extrabold text-gray-800">{t('admin.products.title')}</h1>
 
         <Button onClick={openCreate} className="gap-2 bg-pink-600">
           <PlusCircle />
-          Add Product
+          {t('admin.products.addProduct')}
         </Button>
       </div>
 
@@ -127,10 +129,10 @@ export default function AdminProducts() {
       {loading ? (
         <div className="h-[50vh] flex items-center justify-center text-pink-600 gap-2">
           <Loader2 className="animate-spin" />
-          Loading products...
+          {t('admin.products.loading')}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
           {products.map((p) => (
             <Card
               key={p._id}
@@ -146,7 +148,7 @@ export default function AdminProducts() {
               <p className="text-sm text-gray-500">{p.description}</p>
 
               <p className="mt-2 font-semibold text-pink-600">
-                ₹{p.price} — Stock: {p.stock}
+                ₹{p.price} — {t('admin.products.stock')}: {p.stock}
               </p>
 
               <div className="flex justify-between mt-4">
@@ -156,7 +158,7 @@ export default function AdminProducts() {
                   className="gap-2"
                 >
                   <Pencil size={18} />
-                  Edit
+                  {t('admin.products.edit')}
                 </Button>
 
                 <Button
@@ -165,7 +167,7 @@ export default function AdminProducts() {
                   className="gap-2"
                 >
                   <Trash2 size={18} />
-                  Delete
+                  {t('admin.products.delete')}
                 </Button>
               </div>
             </Card>
@@ -178,7 +180,7 @@ export default function AdminProducts() {
         <DialogContent className="rounded-3xl">
           <DialogHeader>
             <DialogTitle>
-              {editMode ? "Edit Product" : "Add Product"}
+              {editMode ? t('admin.products.editProduct') : t('admin.products.addProduct')}
             </DialogTitle>
           </DialogHeader>
 
@@ -196,7 +198,7 @@ export default function AdminProducts() {
             ))}
 
             <div>
-              <Label>Image</Label>
+              <Label>{t('admin.products.image')}</Label>
               <div className="flex flex-col gap-2">
                 {/* Preview existing image or selected file */}
                 {typeof form.image === 'string' && form.image && (
@@ -228,7 +230,7 @@ export default function AdminProducts() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Price</Label>
+                <Label>{t('admin.products.price')}</Label>
                 <Input
                   type="number"
                   value={form.price}
@@ -237,7 +239,7 @@ export default function AdminProducts() {
               </div>
 
               <div>
-                <Label>Stock</Label>
+                <Label>{t('admin.products.stock')}</Label>
                 <Input
                   type="number"
                   value={form.stock}
@@ -249,7 +251,7 @@ export default function AdminProducts() {
 
           <DialogFooter>
             <Button onClick={handleSubmit} className="bg-pink-600">
-              {editMode ? "Update" : "Create"}
+              {editMode ? t('admin.products.update') : t('admin.products.create')}
             </Button>
           </DialogFooter>
         </DialogContent>

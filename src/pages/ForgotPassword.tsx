@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { API_ENDPOINTS } from "@/constants/apiConstants";
 import { ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type Step = "REQUEST" | "VERIFY" | "RESET" | "SUCCESS";
 
@@ -19,6 +20,7 @@ export default function ForgotPassword() {
     const [newPassword, setNewPassword] = useState("");
     const { toast } = useToast();
     const navigate = useNavigate();
+    const { t } = useLanguage();
 
     const handleRequestOtp = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -142,24 +144,24 @@ export default function ForgotPassword() {
                             </Button>
                         )}
                         <CardTitle className="text-2xl font-bold">
-                            {step === "REQUEST" && "Forgot Password"}
-                            {step === "VERIFY" && "Verify OTP"}
-                            {step === "RESET" && "Reset Password"}
-                            {step === "SUCCESS" && "Success!"}
+                            {step === "REQUEST" && t('forgot.title')}
+                            {step === "VERIFY" && t('forgot.verifyOtp')}
+                            {step === "RESET" && t('forgot.resetPassword')}
+                            {step === "SUCCESS" && t('forgot.success')}
                         </CardTitle>
                     </div>
                     <CardDescription>
-                        {step === "REQUEST" && "Enter your email specifically to receive a verification code."}
-                        {step === "VERIFY" && `Enter the OTP sent specifically to ${email}`}
-                        {step === "RESET" && "Create a strong new password for your account."}
-                        {step === "SUCCESS" && "Your password has been successfully reset."}
+                        {step === "REQUEST" && t('forgot.requestDesc')}
+                        {step === "VERIFY" && `${t('forgot.verifyDesc')} ${email}`}
+                        {step === "RESET" && t('forgot.resetDesc')}
+                        {step === "SUCCESS" && t('forgot.successDesc')}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     {step === "REQUEST" && (
                         <form onSubmit={handleRequestOtp} className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="email">Email</Label>
+                                <Label htmlFor="email">{t('forgot.email')}</Label>
                                 <Input
                                     id="email"
                                     placeholder="name@example.com"
@@ -170,7 +172,7 @@ export default function ForgotPassword() {
                                 />
                             </div>
                             <Button className="w-full bg-pink-600 hover:bg-pink-700" type="submit" disabled={loading}>
-                                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Send OTP"}
+                                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t('forgot.sendOtp')}
                             </Button>
                         </form>
                     )}
@@ -178,10 +180,10 @@ export default function ForgotPassword() {
                     {step === "VERIFY" && (
                         <form onSubmit={handleVerifyOtp} className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="otp">One-Time Password (OTP)</Label>
+                                <Label htmlFor="otp">{t('forgot.otpLabel')}</Label>
                                 <Input
                                     id="otp"
-                                    placeholder="Enter 6-digit code"
+                                    placeholder={t('forgot.otpPlaceholder')}
                                     type="text"
                                     value={otp}
                                     onChange={(e) => setOtp(e.target.value)}
@@ -191,7 +193,7 @@ export default function ForgotPassword() {
                                 />
                             </div>
                             <Button className="w-full bg-pink-600 hover:bg-pink-700" type="submit" disabled={loading}>
-                                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Verify Code"}
+                                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t('forgot.verifyCode')}
                             </Button>
                         </form>
                     )}
@@ -199,10 +201,10 @@ export default function ForgotPassword() {
                     {step === "RESET" && (
                         <form onSubmit={handleResetPassword} className="space-y-4">
                             <div className="space-y-2">
-                                <Label htmlFor="newPassword">New Password</Label>
+                                <Label htmlFor="newPassword">{t('forgot.newPassword')}</Label>
                                 <Input
                                     id="newPassword"
-                                    placeholder="Enter new password"
+                                    placeholder={t('forgot.newPasswordPlaceholder')}
                                     type="password"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
@@ -211,7 +213,7 @@ export default function ForgotPassword() {
                                 />
                             </div>
                             <Button className="w-full bg-pink-600 hover:bg-pink-700" type="submit" disabled={loading}>
-                                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Reset Password"}
+                                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t('forgot.resetBtn')}
                             </Button>
                         </form>
                     )}
@@ -222,10 +224,10 @@ export default function ForgotPassword() {
                                 <CheckCircle2 className="h-8 w-8" />
                             </div>
                             <p className="text-center text-gray-600">
-                                You can now log in with your new password.
+                                {t('forgot.canLoginNow')}
                             </p>
                             <Button className="w-full bg-pink-600 hover:bg-pink-700" onClick={() => navigate("/login")}>
-                                Go to Login
+                                {t('forgot.goToLogin')}
                             </Button>
                         </div>
                     )}
@@ -233,7 +235,7 @@ export default function ForgotPassword() {
                 {step === "REQUEST" && (
                     <CardFooter className="justify-center">
                         <Link to="/login" className="text-sm text-pink-600 hover:underline">
-                            Back to Login
+                            {t('forgot.backToLogin')}
                         </Link>
                     </CardFooter>
                 )}

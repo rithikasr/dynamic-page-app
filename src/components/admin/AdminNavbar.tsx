@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
     ShoppingBag,
     Package,
@@ -13,10 +14,11 @@ import {
 const AdminNavbar = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const { t } = useLanguage();
 
     const navItems = [
         {
-            label: "Orders",
+            label: t('admin.nav.orders'),
             path: "/admin/orders",
             icon: ShoppingBag,
             color: "text-pink-600",
@@ -24,7 +26,7 @@ const AdminNavbar = () => {
             activeColor: "bg-pink-600 text-white"
         },
         {
-            label: "Products",
+            label: t('admin.nav.products'),
             path: "/admin/products",
             icon: Package,
             color: "text-blue-600",
@@ -32,7 +34,7 @@ const AdminNavbar = () => {
             activeColor: "bg-blue-600 text-white"
         },
         {
-            label: "Pricing",
+            label: t('admin.nav.pricing'),
             path: "/admin/pricing",
             icon: IndianRupee,
             color: "text-green-600",
@@ -40,7 +42,7 @@ const AdminNavbar = () => {
             activeColor: "bg-green-600 text-white"
         },
         {
-            label: "Messages",
+            label: t('admin.nav.messages'),
             path: "/admin/contact-messages",
             icon: Mail,
             color: "text-purple-600",
@@ -48,7 +50,7 @@ const AdminNavbar = () => {
             activeColor: "bg-purple-600 text-white"
         },
         {
-            label: "Requests",
+            label: t('admin.nav.requests'),
             path: "/admin/model-requests",
             icon: Smartphone,
             color: "text-indigo-600",
@@ -56,7 +58,7 @@ const AdminNavbar = () => {
             activeColor: "bg-indigo-600 text-white"
         },
         {
-            label: "Builder",
+            label: t('admin.nav.builder'),
             path: "/admin/frame-builder",
             icon: Maximize,
             color: "text-slate-600",
@@ -74,7 +76,7 @@ const AdminNavbar = () => {
                 className="mr-2 text-gray-500 hover:text-gray-900"
             >
                 <ChevronLeft className="w-4 h-4 mr-1" />
-                Store
+                {t('admin.nav.store')}
             </Button>
 
             {navItems.map((item) => {

@@ -8,6 +8,7 @@ import { Loader2, Search, Download, Mail } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import AdminNavbar from "@/components/admin/AdminNavbar";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 /** Trigger a browser download from a data URL or object URL. */
 const triggerDownload = (url: string, filename: string) => {
@@ -118,6 +119,7 @@ export default function AdminOrders() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
 
   useEffect(() => {
@@ -132,7 +134,7 @@ export default function AdminOrders() {
   if (loading) {
     return (
       <div className="h-[70vh] flex items-center justify-center gap-2 text-pink-600">
-        <Loader2 className="animate-spin" /> Loading orders
+        <Loader2 className="animate-spin" /> {t('admin.orders.loading')}
       </div>
     );
   }
@@ -142,30 +144,30 @@ export default function AdminOrders() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto p-8 bg-gradient-to-br from-[#FDF2F8] via-white to-[#FCE7F3]">
+    <div className="max-w-7xl mx-auto p-4 md:p-8 bg-gradient-to-br from-[#FDF2F8] via-white to-[#FCE7F3]">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-4xl font-extrabold text-[#111827]">
-          Your Orders
+        <h1 className="text-2xl md:text-4xl font-extrabold text-[#111827]">
+          {t('admin.orders.title')}
         </h1>
       </div>
 
       <AdminNavbar />
 
-      <div className="grid grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT */}
-        <Card className="col-span-4 rounded-3xl border-0 shadow-lg bg-white/80 backdrop-blur">
+        <Card className="col-span-1 lg:col-span-4 rounded-3xl border-0 shadow-lg bg-white/80 backdrop-blur">
           <CardContent className="p-4">
             <div className="relative mb-4">
               <Search className="absolute left-3 top-3 w-4 h-4 text-pink-400" />
               <Input
-                placeholder="Search email"
+                placeholder={t('admin.orders.searchEmail')}
                 className="pl-9 border-pink-200 focus:border-pink-400"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
 
-            <ScrollArea className="h-[520px] pr-2">
+            <ScrollArea className="h-[300px] lg:h-[520px] pr-2">
               <div className="space-y-3">
                 {filtered.map((order) => (
                   <div
@@ -204,13 +206,13 @@ export default function AdminOrders() {
         </Card>
 
         {/* RIGHT */}
-        <Card className="col-span-8 rounded-3xl border-0 shadow-xl bg-white">
+        <Card className="col-span-1 lg:col-span-8 rounded-3xl border-0 shadow-xl bg-white">
           {active && (
-            <CardContent className="p-8">
+            <CardContent className="p-4 md:p-8">
               <div className="flex justify-between items-start mb-8">
                 <div>
-                  <h2 className="text-2xl font-bold text-pink-600">
-                    Order #{active._id}
+                  <h2 className="text-lg md:text-2xl font-bold text-pink-600 break-all">
+                    {t('admin.orders.order')} #{active._id}
                   </h2>
                   <p className="text-sm text-gray-500 mt-1">
                     {new Date(active.createdAt).toLocaleString()}
@@ -227,15 +229,15 @@ export default function AdminOrders() {
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-2 gap-6 mb-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 mb-8">
                 <div className="p-4 rounded-2xl bg-[#FDF2F8]">
-                  <p className="text-sm text-pink-500">Customer</p>
+                  <p className="text-sm text-pink-500">{t('admin.orders.customer')}</p>
                   <p className="font-semibold text-gray-900">
                     {active.customer_email}
                   </p>
                 </div>
                 <div className="p-4 rounded-2xl bg-[#FCE7F3]">
-                  <p className="text-sm text-pink-500">Total</p>
+                  <p className="text-sm text-pink-500">{t('admin.orders.total')}</p>
                   <p className="font-semibold text-pink-600">
                     ₹{active.total_amount}
                   </p>
@@ -244,11 +246,11 @@ export default function AdminOrders() {
 
               {/* Order source badge */}
               <div className="flex items-center gap-2 mb-4">
-                <h3 className="font-bold text-lg text-gray-800">Items</h3>
+                <h3 className="font-bold text-lg text-gray-800">{t('admin.orders.items')}</h3>
                 {active.order_items?.some((i: any) => i.customization_details?.productId) ? ( // eslint-disable-line @typescript-eslint/no-explicit-any
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-600 font-medium">🛒 Cart Order</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-600 font-medium">🛒 {t('admin.orders.cartOrder')}</span>
                 ) : active.order_items?.some((i: any) => i.customization_details?.isCustomDesign) ? ( // eslint-disable-line @typescript-eslint/no-explicit-any
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-600 font-medium">🎨 Custom Design Order</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-600 font-medium">🎨 {t('admin.orders.customDesignOrder')}</span>
                 ) : null}
               </div>
 
@@ -271,18 +273,18 @@ export default function AdminOrders() {
                             {item.product_name}
                           </p>
                           <p className="text-sm text-gray-500">
-                            Qty: {item.quantity}
+                            {t('admin.orders.qty')}: {item.quantity}
                           </p>
 
                           {/* Show all available customization details */}
                           {hasCustomization && (
                             <div className="mt-1 text-xs text-gray-600 space-y-0.5">
                               {item.customization_details.phoneModel && (
-                                <p>📱 Model: {item.customization_details.phoneModel}</p>
+                                <p>📱 {t('admin.orders.model')}: {item.customization_details.phoneModel}</p>
                               )}
                               {item.customization_details.caseColor && (
                                 <p className="flex items-center gap-1">
-                                  🎨 Case Colour:
+                                  🎨 {t('admin.orders.caseColour')}:
                                   <span
                                     className="w-3 h-3 rounded-full border border-gray-300 block"
                                     style={{ backgroundColor: item.customization_details.caseColor }}
@@ -291,14 +293,14 @@ export default function AdminOrders() {
                                 </p>
                               )}
                               {item.customization_details.shirtType && (
-                                <p>👕 Style: {item.customization_details.shirtType}</p>
+                                <p>👕 {t('admin.orders.style')}: {item.customization_details.shirtType}</p>
                               )}
                               {item.customization_details.shirtSize && (
-                                <p>📐 Size: {item.customization_details.shirtSize}</p>
+                                <p>📐 {t('admin.orders.size')}: {item.customization_details.shirtSize}</p>
                               )}
                               {item.customization_details.shirtColor && (
                                 <p className="flex items-center gap-1">
-                                  🎨 Shirt Colour:
+                                  🎨 {t('admin.orders.shirtColour')}:
                                   <span
                                     className="w-3 h-3 rounded-full border border-gray-300 block"
                                     style={{ backgroundColor: item.customization_details.shirtColor }}
@@ -307,7 +309,7 @@ export default function AdminOrders() {
                               )}
                               {/* size field from older Buy Now orders */}
                               {item.customization_details.size && !item.customization_details.shirtSize && (
-                                <p>📐 Size: {item.customization_details.size}</p>
+                                <p>📐 {t('admin.orders.size')}: {item.customization_details.size}</p>
                               )}
                             </div>
                           )}
@@ -321,14 +323,14 @@ export default function AdminOrders() {
                       {designImg ? (
                         <div className="mt-2">
                           <div className="flex items-center justify-between mb-1">
-                            <p className="text-xs text-gray-400">🖼️ Combined Design Preview:</p>
+                            <p className="text-xs text-gray-400">🖼️ {t('admin.orders.combinedPreview')}</p>
                             <button
                               onClick={() => downloadDesignPreview(designImg, `${item.product_name?.replace(/\s+/g, '_') || 'design'}_combined.png`)}
                               className="flex items-center gap-1 text-[10px] text-purple-500 hover:text-purple-700 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded-full transition-colors"
                               title="Download combined preview"
                             >
                               <Download className="w-3 h-3" />
-                              Download
+                              {t('admin.orders.download')}
                             </button>
                           </div>
                           <a href={designImg} target="_blank" rel="noopener noreferrer" title="Open full size">
@@ -341,7 +343,7 @@ export default function AdminOrders() {
                         </div>
                       ) : isCustomItem ? (
                         <p className="text-xs text-gray-400 italic">
-                          ⚠️ Design image not recorded (order placed before image tracking was enabled).
+                          ⚠️ {t('admin.orders.noDesignImage')}
                         </p>
                       ) : null}
 
@@ -358,7 +360,7 @@ export default function AdminOrders() {
                               title="Download all elements + combined preview"
                             >
                               <Download className="w-3 h-3" />
-                              Download All
+                              {t('admin.orders.downloadAll')}
                             </button>
                           </div>
                           <div className="grid grid-cols-1 gap-2">
@@ -395,9 +397,9 @@ export default function AdminOrders() {
                                 {/* Details */}
                                 <div className="flex-1 min-w-0">
                                   <p className="text-xs font-medium text-gray-700">
-                                    {el.type === 'image' ? '🖼️ Image' :
-                                      el.type === 'text' ? '✏️ Text' :
-                                        el.type === 'sticker' ? '😀 Sticker' : '❓ Unknown'}
+                                    {el.type === 'image' ? `🖼️ ${t('admin.orders.image')}` :
+                                      el.type === 'text' ? `✏️ ${t('admin.orders.text')}` :
+                                        el.type === 'sticker' ? `😀 ${t('admin.orders.sticker')}` : `❓ ${t('admin.orders.unknown')}`}
                                     <span className="text-gray-400 ml-2">#{elIdx + 1}</span>
                                   </p>
 

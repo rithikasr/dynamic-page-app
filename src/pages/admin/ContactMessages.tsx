@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL, getAuthHeaders } from "@/constants/apiConstants";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface ContactMsg {
     _id: string;
@@ -26,27 +27,6 @@ interface ContactMsg {
     createdAt: string;
 }
 
-const statusConfig = {
-    new: {
-        label: "New",
-        color: "bg-blue-100 text-blue-700 border-blue-200",
-        icon: Mail,
-        dot: "bg-blue-500",
-    },
-    read: {
-        label: "Read",
-        color: "bg-yellow-100 text-yellow-700 border-yellow-200",
-        icon: Eye,
-        dot: "bg-yellow-500",
-    },
-    replied: {
-        label: "Replied",
-        color: "bg-green-100 text-green-700 border-green-200",
-        icon: CheckCircle,
-        dot: "bg-green-500",
-    },
-};
-
 import AdminNavbar from "@/components/admin/AdminNavbar";
 
 export default function AdminContactMessages() {
@@ -56,6 +36,28 @@ export default function AdminContactMessages() {
     const [search, setSearch] = useState("");
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const navigate = useNavigate();
+    const { t } = useLanguage();
+
+    const statusConfig = {
+        new: {
+            label: t('admin.messages.new'),
+            color: "bg-blue-100 text-blue-700 border-blue-200",
+            icon: Mail,
+            dot: "bg-blue-500",
+        },
+        read: {
+            label: t('admin.messages.read'),
+            color: "bg-yellow-100 text-yellow-700 border-yellow-200",
+            icon: Eye,
+            dot: "bg-yellow-500",
+        },
+        replied: {
+            label: t('admin.messages.replied'),
+            color: "bg-green-100 text-green-700 border-green-200",
+            icon: CheckCircle,
+            dot: "bg-green-500",
+        },
+    };
 
     const fetchMessages = useCallback(async () => {
         try {
@@ -111,7 +113,7 @@ export default function AdminContactMessages() {
     if (loading) {
         return (
             <div className="h-[70vh] flex items-center justify-center gap-2 text-purple-600">
-                <Loader2 className="animate-spin" /> Loading messages…
+                <Loader2 className="animate-spin" /> {t('admin.messages.loading')}
             </div>
         );
     }
@@ -126,15 +128,15 @@ export default function AdminContactMessages() {
     const newCount = messages.filter((m) => m.status === "new").length;
 
     return (
-        <div className="max-w-7xl mx-auto p-8 bg-gradient-to-br from-[#F3E8FF] via-white to-[#EDE9FE] min-h-screen">
+        <div className="max-w-7xl mx-auto p-4 md:p-8 bg-gradient-to-br from-[#F3E8FF] via-white to-[#EDE9FE] min-h-screen">
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h1 className="text-4xl font-extrabold text-gray-900">
-                        📩 Contact Messages
+                    <h1 className="text-2xl md:text-4xl font-extrabold text-gray-900">
+                        📩 {t('admin.messages.title')}
                     </h1>
                     <p className="text-gray-500 mt-1">
-                        {messages.length} total · {newCount} new
+                        {messages.length} {t('admin.messages.total')} · {newCount} {t('admin.messages.new').toLowerCase()}
                     </p>
                 </div>
             </div>
@@ -146,29 +148,29 @@ export default function AdminContactMessages() {
                     <CardContent className="p-16 text-center">
                         <Mail className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                         <h2 className="text-xl font-bold text-gray-600 mb-2">
-                            No messages yet
+                            {t('admin.messages.noMessages')}
                         </h2>
                         <p className="text-gray-400">
-                            Contact form submissions will appear here.
+                            {t('admin.messages.noMessagesDesc')}
                         </p>
                     </CardContent>
                 </Card>
             ) : (
-                <div className="grid grid-cols-12 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     {/* LEFT — Message List */}
-                    <Card className="col-span-4 rounded-3xl border-0 shadow-lg bg-white/80 backdrop-blur">
+                    <Card className="col-span-1 lg:col-span-4 rounded-3xl border-0 shadow-lg bg-white/80 backdrop-blur">
                         <CardContent className="p-4">
                             <div className="relative mb-4">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
                                 <Input
-                                    placeholder="Search by name, email, or message…"
+                                    placeholder={t('admin.messages.searchPlaceholder')}
                                     className="pl-10 rounded-xl"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                 />
                             </div>
 
-                            <ScrollArea className="h-[calc(100vh-280px)]">
+                            <ScrollArea className="h-[300px] lg:h-[calc(100vh-280px)]">
                                 <div className="space-y-2 pr-2">
                                     {filtered.map((msg) => {
                                         const cfg = statusConfig[msg.status];
@@ -213,7 +215,7 @@ export default function AdminContactMessages() {
 
                                     {filtered.length === 0 && (
                                         <p className="text-center text-gray-400 py-8 text-sm">
-                                            No messages match your search.
+                                            {t('admin.messages.noMatch')}
                                         </p>
                                     )}
                                 </div>
@@ -222,10 +224,10 @@ export default function AdminContactMessages() {
                     </Card>
 
                     {/* RIGHT — Message Detail */}
-                    <div className="col-span-8">
+                    <div className="col-span-1 lg:col-span-8">
                         <Card className="rounded-3xl border-0 shadow-lg bg-white/80 backdrop-blur">
                             {active ? (
-                                <CardContent className="p-8">
+                                <CardContent className="p-4 md:p-8">
                                     {/* Header */}
                                     <div className="flex items-start justify-between mb-6">
                                         <div>
@@ -252,7 +254,7 @@ export default function AdminContactMessages() {
                                     {/* Timestamp */}
                                     <div className="flex items-center gap-1.5 text-xs text-gray-400 mb-6">
                                         <Clock className="w-3.5 h-3.5" />
-                                        Received on{" "}
+                                        {t('admin.messages.receivedOn')}{" "}
                                         {new Date(active.createdAt).toLocaleDateString("en-IN", {
                                             weekday: "long",
                                             year: "numeric",
@@ -273,7 +275,7 @@ export default function AdminContactMessages() {
                                     {/* Actions */}
                                     <div className="flex items-center gap-3 border-t border-gray-100 pt-6">
                                         <p className="text-xs text-gray-400 mr-2">
-                                            Mark as:
+                                            {t('admin.messages.markAs')}
                                         </p>
                                         <Button
                                             size="sm"
@@ -283,7 +285,7 @@ export default function AdminContactMessages() {
                                             onClick={() => updateStatus(active._id, "new")}
                                         >
                                             <Mail className="w-3.5 h-3.5 mr-1" />
-                                            New
+                                            {t('admin.messages.new')}
                                         </Button>
                                         <Button
                                             size="sm"
@@ -293,7 +295,7 @@ export default function AdminContactMessages() {
                                             onClick={() => updateStatus(active._id, "read")}
                                         >
                                             <Eye className="w-3.5 h-3.5 mr-1" />
-                                            Read
+                                            {t('admin.messages.read')}
                                         </Button>
                                         <Button
                                             size="sm"
@@ -303,7 +305,7 @@ export default function AdminContactMessages() {
                                             onClick={() => updateStatus(active._id, "replied")}
                                         >
                                             <CheckCircle className="w-3.5 h-3.5 mr-1" />
-                                            Replied
+                                            {t('admin.messages.replied')}
                                         </Button>
 
                                         {/* Quick reply via mailto */}
@@ -316,7 +318,7 @@ export default function AdminContactMessages() {
                                                 className="rounded-xl text-xs bg-purple-600 hover:bg-purple-700"
                                             >
                                                 <MessageSquareReply className="w-3.5 h-3.5 mr-1" />
-                                                Reply via Email
+                                                {t('admin.messages.replyViaEmail')}
                                             </Button>
                                         </a>
                                     </div>
@@ -324,7 +326,7 @@ export default function AdminContactMessages() {
                             ) : (
                                 <CardContent className="p-16 text-center">
                                     <Mail className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                                    <p className="text-gray-400">Select a message to view</p>
+                                    <p className="text-gray-400">{t('admin.messages.selectMessage')}</p>
                                 </CardContent>
                             )}
                         </Card>

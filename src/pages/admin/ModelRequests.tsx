@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { API_BASE_URL, getAuthHeaders } from "@/constants/apiConstants";
 import AdminNavbar from "@/components/admin/AdminNavbar";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface ModelRequest {
     _id: string;
@@ -54,6 +55,7 @@ const statusConfig = {
 
 export default function AdminModelRequests() {
     const navigate = useNavigate();
+    const { t } = useLanguage();
     const [requests, setRequests] = useState<ModelRequest[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
@@ -117,21 +119,21 @@ export default function AdminModelRequests() {
     if (loading) {
         return (
             <div className="h-screen flex items-center justify-center gap-2 text-indigo-600 bg-gray-50">
-                <Loader2 className="animate-spin" /> Loading requests...
+                <Loader2 className="animate-spin" /> {t('admin.requests.loading')}
             </div>
         );
     }
 
     return (
-        <div className="max-w-7xl mx-auto p-8 bg-gradient-to-br from-[#EEF2FF] via-white to-[#F5F3FF] min-h-screen">
+        <div className="max-w-7xl mx-auto p-4 md:p-8 bg-gradient-to-br from-[#EEF2FF] via-white to-[#F5F3FF] min-h-screen">
             {/* Header */}
             <div className="flex items-center justify-between mb-8">
                 <div>
-                    <h1 className="text-4xl font-extrabold text-gray-900 tracking-tight">
-                        📱 Phone Model Requests
+                    <h1 className="text-2xl md:text-4xl font-extrabold text-gray-900 tracking-tight">
+                        📱 {t('admin.requests.title')}
                     </h1>
                     <p className="text-gray-500 mt-2 font-medium">
-                        {requests.length} total · {pendingCount} awaiting approval
+                        {requests.length} {t('admin.messages.total')} · {pendingCount} {t('admin.requests.awaitingApproval')}
                     </p>
                 </div>
             </div>
@@ -141,27 +143,27 @@ export default function AdminModelRequests() {
             <Card className="rounded-3xl border-0 shadow-xl bg-white/80 backdrop-blur-md overflow-hidden">
                 <CardContent className="p-0">
                     {/* Search & Filter Bar */}
-                    <div className="p-6 border-b border-gray-100 flex items-center gap-4">
+                    <div className="p-4 md:p-6 border-b border-gray-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
                         <div className="relative flex-1">
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5" />
                             <Input
-                                placeholder="Search by brand, model, or user email..."
+                                placeholder={t('admin.requests.searchPlaceholder')}
                                 className="pl-12 h-12 rounded-2xl border-gray-200 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                             />
                         </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-500 whitespace-nowrap">Filter by Status:</span>
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <span className="text-sm font-medium text-gray-500 whitespace-nowrap">{t('admin.requests.filterByStatus')}</span>
                             <Select value={statusFilter} onValueChange={setStatusFilter}>
-                                <SelectTrigger className="w-[180px] h-12 rounded-2xl border-gray-200 bg-white">
+                                <SelectTrigger className="w-full sm:w-[180px] h-12 rounded-2xl border-gray-200 bg-white">
                                     <SelectValue placeholder="Status" />
                                 </SelectTrigger>
                                 <SelectContent className="rounded-2xl border-gray-100">
-                                    <SelectItem value="all">All Statuses</SelectItem>
-                                    <SelectItem value="pending">Pending</SelectItem>
-                                    <SelectItem value="approved">Approved</SelectItem>
-                                    <SelectItem value="rejected">Rejected</SelectItem>
+                                    <SelectItem value="all">{t('admin.requests.allStatuses')}</SelectItem>
+                                    <SelectItem value="pending">{t('admin.requests.pending')}</SelectItem>
+                                    <SelectItem value="approved">{t('admin.requests.approved')}</SelectItem>
+                                    <SelectItem value="rejected">{t('admin.requests.rejected')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -170,19 +172,19 @@ export default function AdminModelRequests() {
                     {requests.length === 0 ? (
                         <div className="p-20 text-center">
                             <Smartphone className="w-20 h-20 text-gray-200 mx-auto mb-6" />
-                            <h2 className="text-2xl font-bold text-gray-400">No requests found</h2>
-                            <p className="text-gray-400 mt-2">New model requests from users will appear here.</p>
+                            <h2 className="text-2xl font-bold text-gray-400">{t('admin.requests.noRequests')}</h2>
+                            <p className="text-gray-400 mt-2">{t('admin.requests.noRequestsDesc')}</p>
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left">
                                 <thead className="bg-gray-50/50 text-gray-500 text-sm uppercase tracking-wider font-semibold">
                                     <tr>
-                                        <th className="px-8 py-4">Status</th>
-                                        <th className="px-8 py-4">Phone Model</th>
-                                        <th className="px-8 py-4">User Contact</th>
-                                        <th className="px-8 py-4">Requested Date</th>
-                                        <th className="px-8 py-4 text-right">Actions</th>
+                                        <th className="px-8 py-4">{t('admin.requests.status')}</th>
+                                        <th className="px-8 py-4">{t('admin.requests.phoneModel')}</th>
+                                        <th className="px-8 py-4">{t('admin.requests.userContact')}</th>
+                                        <th className="px-8 py-4">{t('admin.requests.requestedDate')}</th>
+                                        <th className="px-8 py-4 text-right">{t('admin.requests.actions')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
@@ -211,7 +213,7 @@ export default function AdminModelRequests() {
                                                     <div className="flex items-center gap-2 text-gray-600">
                                                         <Mail className="w-4 h-4 text-gray-400" />
                                                         <a href={`mailto:${r.email}`} className="hover:text-indigo-600 underline-offset-4 hover:underline">
-                                                            {r.email || "No email provided"}
+                                                            {r.email || t('admin.requests.noEmail')}
                                                         </a>
                                                     </div>
                                                 </td>
@@ -237,7 +239,7 @@ export default function AdminModelRequests() {
                                                                 {updatingId === r._id ? (
                                                                     <Loader2 className="animate-spin w-4 h-4" />
                                                                 ) : (
-                                                                    "Design Frame"
+                                                                    t('admin.requests.designFrame')
                                                                 )}
                                                             </Button>
                                                             <Button
@@ -247,12 +249,12 @@ export default function AdminModelRequests() {
                                                                 onClick={() => updateStatus(r._id, "rejected")}
                                                                 disabled={updatingId === r._id}
                                                             >
-                                                                Reject
+                                                                {t('admin.requests.reject')}
                                                             </Button>
                                                         </div>
                                                     ) : (
                                                         <span className="text-xs text-gray-400 italic">
-                                                            Processed
+                                                            {t('admin.requests.processed')}
                                                         </span>
                                                     )}
                                                 </td>

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { API_ENDPOINTS, getAuthHeaders } from "@/constants/apiConstants";
 import AdminNavbar from "@/components/admin/AdminNavbar";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useToast } from "@/components/ui/use-toast";
 import Moveable from "react-moveable";
@@ -62,6 +63,7 @@ export default function FrameBuilder() {
     const location = useLocation();
     const navigate = useNavigate();
     const { toast } = useToast();
+    const { t } = useLanguage();
     const queryParams = new URLSearchParams(location.search);
     const requestId = queryParams.get("requestId");
     const initialBrand = queryParams.get("brand") || "";
@@ -132,22 +134,22 @@ export default function FrameBuilder() {
             const data = await res.json();
             if (data.success) {
                 toast({
-                    title: "Success",
-                    description: "Multi-camera frame configuration published!",
+                    title: t('admin.builder.success'),
+                    description: t('admin.builder.published'),
                 });
                 navigate("/admin/model-requests");
             } else {
                 toast({
-                    title: "Error",
-                    description: data.message || "Failed to save configuration",
+                    title: t('admin.builder.error'),
+                    description: data.message || t('admin.builder.saveFailed'),
                     variant: "destructive",
                 });
             }
         } catch (err) {
             console.error(err);
             toast({
-                title: "Error",
-                description: "Something went wrong",
+                title: t('admin.builder.error'),
+                description: t('admin.builder.somethingWrong'),
                 variant: "destructive",
             });
         } finally {
@@ -159,23 +161,23 @@ export default function FrameBuilder() {
         <div className="max-w-7xl mx-auto p-4 lg:p-8 bg-gradient-to-br from-slate-50 to-indigo-50 min-h-screen">
             <div className="flex items-center gap-4 mb-6">
                 <Button variant="ghost" onClick={() => navigate(-1)} className="rounded-full">
-                    <ArrowLeft className="w-5 h-5 mr-2" /> Back
+                    <ArrowLeft className="w-5 h-5 mr-2" /> {t('admin.builder.back')}
                 </Button>
                 <div>
-                    <h1 className="text-3xl lg:text-4xl font-extrabold text-gray-900">
-                        🛠️ Multi-Camera Builder
+                    <h1 className="text-xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900">
+                        🛠️ {t('admin.builder.title')}
                     </h1>
                     <p className="text-gray-500">
-                        Design complex lens layouts and print zones visually.
+                        {t('admin.builder.subtitle')}
                     </p>
                 </div>
             </div>
 
             <AdminNavbar />
 
-            <div className="grid grid-cols-12 gap-8 mt-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
                 {/* SETTINGS PANEL */}
-                <div className="col-span-12 lg:col-span-4 space-y-6">
+                <div className="col-span-1 lg:col-span-4 space-y-6">
                     <Card className="rounded-3xl border-0 shadow-xl overflow-hidden border-t-4 border-indigo-500 sticky top-8 max-h-[90vh] overflow-y-auto">
                         <CardContent className="p-6">
                             <Tabs
@@ -217,7 +219,7 @@ export default function FrameBuilder() {
                             >
                                 <TabsList className="grid w-full grid-cols-2 mb-6 p-1 bg-slate-100 rounded-xl">
                                     <TabsTrigger value="phone-case" className="rounded-lg">
-                                        <Smartphone className="w-4 h-4 mr-2" /> Phone
+                                        <Smartphone className="w-4 h-4 mr-2" /> {t('admin.builder.phone')}
                                     </TabsTrigger>
                                     {/* <TabsTrigger value="t-shirt" className="rounded-lg">
                                         <Shirt className="w-4 h-4 mr-2" /> T-Shirt
@@ -228,7 +230,7 @@ export default function FrameBuilder() {
                                     {/* BASIC INFO */}
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label>Brand</Label>
+                                            <Label>{t('admin.builder.brand')}</Label>
                                             <Input
                                                 value={config.brand}
                                                 onChange={(e) =>
@@ -239,7 +241,7 @@ export default function FrameBuilder() {
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label>Model Name</Label>
+                                            <Label>{t('admin.builder.modelName')}</Label>
                                             <Input
                                                 value={config.modelName}
                                                 onChange={(e) =>
@@ -254,7 +256,7 @@ export default function FrameBuilder() {
                                     {/* DIMENSIONS */}
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label>Frame Width</Label>
+                                            <Label>{t('admin.builder.frameWidth')}</Label>
                                             <Input
                                                 type="number"
                                                 value={config.frameWidth}
@@ -268,7 +270,7 @@ export default function FrameBuilder() {
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label>Frame Height</Label>
+                                            <Label>{t('admin.builder.frameHeight')}</Label>
                                             <Input
                                                 type="number"
                                                 value={config.frameHeight}
@@ -290,7 +292,7 @@ export default function FrameBuilder() {
                                     >
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2 text-indigo-700 font-semibold ">
-                                                <Maximize className="w-4 h-4" /> Print Area
+                                                <Maximize className="w-4 h-4" /> {t('admin.builder.printArea')}
                                             </div>
                                             <Button
                                                 size="sm"
@@ -301,9 +303,9 @@ export default function FrameBuilder() {
                                                     setConfig({ ...config, printArea: { x: 0, y: 0, width: config.frameWidth, height: config.frameHeight } });
                                                 }}
                                             >
-                                                Full Frame
+                                                {t('admin.builder.fullFrame')}
                                             </Button>
-                                            {activeEditType === 'printArea' && <Badge className="bg-indigo-600">Active</Badge>}
+                                            {activeEditType === 'printArea' && <Badge className="bg-indigo-600">{t('admin.builder.active')}</Badge>}
                                         </div>
                                         <div className="grid grid-cols-4 gap-2">
                                             <div className="space-y-1">
@@ -330,10 +332,10 @@ export default function FrameBuilder() {
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between">
                                                 <Label className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                                                    <Camera className="w-4 h-4" /> Camera Cutouts ({config.cameras.length})
+                                                    <Camera className="w-4 h-4" /> {t('admin.builder.cameraCutouts')} ({config.cameras.length})
                                                 </Label>
                                                 <Button size="sm" variant="outline" className="h-7 text-xs gap-1 rounded-lg border-indigo-200 text-indigo-700 hover:bg-indigo-50" onClick={addCamera}>
-                                                    <Plus className="w-3 h-3" /> Add Component
+                                                    <Plus className="w-3 h-3" /> {t('admin.builder.addComponent')}
                                                 </Button>
                                             </div>
 
@@ -371,7 +373,7 @@ export default function FrameBuilder() {
                                                             <div className="space-y-3 mt-2 animate-in fade-in slide-in-from-top-1">
                                                                 <div className="grid grid-cols-2 gap-2">
                                                                     <div className="space-y-1">
-                                                                        <Label className="text-[10px]">Type</Label>
+                                                                        <Label className="text-[10px]">{t('admin.builder.type')}</Label>
                                                                         <select
                                                                             className="w-full h-8 text-xs rounded border border-slate-200 px-1 bg-white"
                                                                             value={cam.type}
@@ -381,17 +383,17 @@ export default function FrameBuilder() {
                                                                                 setConfig({ ...config, cameras: newCams });
                                                                             }}
                                                                         >
-                                                                            <option value="custom">Round/Circle</option>
-                                                                            <option value="triple-square">Square Module (iPhone Pro)</option>
-                                                                            <option value="dual-diagonal">Dual Diagonal (iPhone)</option>
-                                                                            <option value="triple-vertical">Vertical Array (Samsung)</option>
-                                                                            <option value="quad-vertical">Quad Array (Samsung Ultra)</option>
-                                                                            <option value="horizontal-bar">Horizontal Bar (Pixel)</option>
-                                                                            <option value="circular-module">Circular Module (OnePlus)</option>
+                                                                            <option value="custom">{t('admin.builder.roundCircle')}</option>
+                                                                            <option value="triple-square">{t('admin.builder.squareModule')}</option>
+                                                                            <option value="dual-diagonal">{t('admin.builder.dualDiagonal')}</option>
+                                                                            <option value="triple-vertical">{t('admin.builder.verticalArray')}</option>
+                                                                            <option value="quad-vertical">{t('admin.builder.quadArray')}</option>
+                                                                            <option value="horizontal-bar">{t('admin.builder.horizontalBar')}</option>
+                                                                            <option value="circular-module">{t('admin.builder.circularModule')}</option>
                                                                         </select>
                                                                     </div>
                                                                     <div className="space-y-1">
-                                                                        <Label className="text-[10px]">Corner Radius</Label>
+                                                                        <Label className="text-[10px]">{t('admin.builder.cornerRadius')}</Label>
                                                                         <Input
                                                                             value={cam.borderRadius}
                                                                             onChange={(e) => {
@@ -443,7 +445,7 @@ export default function FrameBuilder() {
                                                                 <div className="border-t border-slate-200 pt-3 mt-2">
                                                                     <div className="flex items-center justify-between mb-2">
                                                                         <Label className="text-[10px] font-bold flex items-center gap-1 text-amber-700">
-                                                                            <Zap className="w-3 h-3" /> Flash LED
+                                                                            <Zap className="w-3 h-3" /> {t('admin.builder.flashLed')}
                                                                         </Label>
                                                                         <Button
                                                                             size="sm"
@@ -464,7 +466,7 @@ export default function FrameBuilder() {
                                                                                 setConfig({ ...config, cameras: newCams });
                                                                             }}
                                                                         >
-                                                                            {cam.flash ? '✓ Enabled' : 'Add Flash'}
+                                                                            {cam.flash ? t('admin.builder.flashEnabled') : t('admin.builder.addFlash')}
                                                                         </Button>
                                                                     </div>
                                                                     {cam.flash && (
@@ -486,7 +488,7 @@ export default function FrameBuilder() {
                                                                                 }} className="h-7 text-xs px-1" />
                                                                             </div>
                                                                             <div className="space-y-1">
-                                                                                <Label className="text-[10px]">Size</Label>
+                                                                                <Label className="text-[10px]">{t('admin.builder.size')}</Label>
                                                                                 <Input type="number" value={cam.flash.size} onChange={(e) => {
                                                                                     const newCams = [...config.cameras];
                                                                                     newCams[idx].flash = { ...newCams[idx].flash!, size: Number(e.target.value) };
@@ -514,7 +516,7 @@ export default function FrameBuilder() {
                                         ) : (
                                             <Save className="w-4 h-4" />
                                         )}
-                                        Publish Device Template
+                                        {t('admin.builder.publish')}
                                     </Button>
                                 </div>
                             </Tabs>
@@ -523,14 +525,14 @@ export default function FrameBuilder() {
                 </div>
 
                 {/* PREVIEW PANEL */}
-                <div className="col-span-12 lg:col-span-8 flex flex-col items-center">
+                <div className="col-span-1 lg:col-span-8 flex flex-col items-center">
                     <div className="w-full mb-4 flex justify-between items-center px-4">
                         <div className="flex items-center gap-2">
-                            <Label className="text-lg font-bold text-slate-700">Live Workspace</Label>
-                            <Badge variant="secondary" className="bg-amber-100 text-amber-700">Visual Mode</Badge>
+                            <Label className="text-lg font-bold text-slate-700">{t('admin.builder.liveWorkspace')}</Label>
+                            <Badge variant="secondary" className="bg-amber-100 text-amber-700">{t('admin.builder.visualMode')}</Badge>
                         </div>
                         <p className="text-[10px] text-slate-400 italic hidden md:flex items-center gap-1">
-                            <MousePointer2 className="w-3 h-3" /> Direct interaction: Select a component and drag on canvas.
+                            <MousePointer2 className="w-3 h-3" /> {t('admin.builder.dragHint')}
                         </p>
                     </div>
 
@@ -688,7 +690,7 @@ export default function FrameBuilder() {
                                 }}
                             >
                                 <div className="text-center opacity-40">
-                                    <Badge className="bg-indigo-600 pointer-events-none scale-75">Print Area</Badge>
+                                    <Badge className="bg-indigo-600 pointer-events-none scale-75">{t('admin.builder.printArea')}</Badge>
                                 </div>
                             </div>
 
@@ -734,21 +736,21 @@ export default function FrameBuilder() {
                     </Card>
 
                     {/* STATS */}
-                    <div className="mt-8 grid grid-cols-3 gap-4 w-full px-4" onClick={() => setActiveEditType(null)}>
+                    <div className="mt-8 grid grid-cols-3 gap-2 sm:gap-4 w-full px-4" onClick={() => setActiveEditType(null)}>
                         <div className="p-4 bg-white rounded-2xl shadow-sm border border-slate-100">
-                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">ASPECT</p>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">{t('admin.builder.aspect')}</p>
                             <p className="text-lg font-black text-slate-800">
                                 {(config.frameWidth / config.frameHeight).toFixed(2)}
                             </p>
                         </div>
                         <div className="p-4 bg-white rounded-2xl shadow-sm border border-slate-100">
-                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">LENSES</p>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">{t('admin.builder.lenses')}</p>
                             <p className="text-lg font-black text-slate-800">
                                 ×{config.cameras.length}
                             </p>
                         </div>
                         <div className="p-4 bg-white rounded-2xl shadow-sm border border-slate-100">
-                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">PRINT %</p>
+                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">{t('admin.builder.printPercent')}</p>
                             <p className="text-lg font-black text-slate-800">
                                 {((config.printArea.width * config.printArea.height) /
                                     (config.frameWidth * config.frameHeight) * 100).toFixed(0)}%

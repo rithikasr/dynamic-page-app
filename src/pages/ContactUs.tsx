@@ -64,15 +64,14 @@ const ContactUs = () => {
             {t('contact.title')}
           </h1>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Have questions about our products or need help with your order?
-            We're here to help! Reach out to us anytime.
+            {t('contact.subtitle')}
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
           {/* Contact Form */}
           <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-lg">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">Send us a Message</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">{t('contact.sendMessage')}</h2>
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
@@ -86,7 +85,7 @@ const ContactUs = () => {
                   required
                   value={formData.name}
                   onChange={handleChange}
-                  placeholder="Enter your name"
+                  placeholder={t('contact.form.namePlaceholder')}
                   className="w-full"
                 />
               </div>
@@ -102,7 +101,7 @@ const ContactUs = () => {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="Enter your email"
+                  placeholder={t('contact.form.emailPlaceholder')}
                   className="w-full"
                 />
               </div>
@@ -117,7 +116,7 @@ const ContactUs = () => {
                   required
                   value={formData.message}
                   onChange={handleChange}
-                  placeholder="Tell us how we can help you..."
+                  placeholder={t('contact.form.messagePlaceholder')}
                   className="w-full min-h-[120px]"
                 />
               </div>
@@ -128,14 +127,14 @@ const ContactUs = () => {
                 ) : (
                   <Send className="h-4 w-4 mr-2" />
                 )}
-                {submitting ? 'Sending...' : t('contact.form.send')}
+                {submitting ? t('contact.form.sending') : t('contact.form.send')}
               </Button>
 
               {/* Feedback message */}
               {submitResult && (
                 <div className={`flex items-center gap-2 p-3 rounded-lg text-sm mt-2 ${submitResult.success
-                    ? 'bg-green-50 text-green-700 border border-green-200'
-                    : 'bg-red-50 text-red-700 border border-red-200'
+                  ? 'bg-green-50 text-green-700 border border-green-200'
+                  : 'bg-red-50 text-red-700 border border-red-200'
                   }`}>
                   {submitResult.success
                     ? <CheckCircle className="h-4 w-4 flex-shrink-0" />
@@ -152,14 +151,14 @@ const ContactUs = () => {
             {/* Contact Details */}
             <Card className="border-0 bg-white/80 backdrop-blur-sm">
               <CardContent className="p-8">
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Get in Touch</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-6">{t('contact.getInTouch')}</h3>
                 <div className="space-y-4">
                   <div className="flex items-center space-x-4">
                     <div className="bg-primary/10 rounded-full p-3">
                       <Mail className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">Email</p>
+                      <p className="font-medium text-gray-900">{t('contact.email')}</p>
                       <p className="text-gray-600">hello@printyglory.com</p>
                     </div>
                   </div>
@@ -169,7 +168,7 @@ const ContactUs = () => {
                       <Phone className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">Phone</p>
+                      <p className="font-medium text-gray-900">{t('contact.phone')}</p>
                       <p className="text-gray-600">+1 (555) 123-4567</p>
                     </div>
                   </div>
@@ -179,7 +178,7 @@ const ContactUs = () => {
                       <MapPin className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <p className="font-medium text-gray-900">Address</p>
+                      <p className="font-medium text-gray-900">{t('contact.address')}</p>
                       <p className="text-gray-600">123 Design Street, Creative City, CC 12345</p>
                     </div>
                   </div>
@@ -190,7 +189,7 @@ const ContactUs = () => {
             {/* Social Media */}
             <Card className="border-0 bg-white/80 backdrop-blur-sm">
               <CardContent className="p-8">
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Follow Us</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-6">{t('contact.followUs')}</h3>
                 <div className="flex space-x-4">
                   <a
                     href="https://facebook.com"
@@ -210,7 +209,7 @@ const ContactUs = () => {
                   </a>
                 </div>
                 <p className="text-gray-600 mt-4">
-                  Stay updated with our latest products and offers on social media!
+                  {t('contact.socialDesc')}
                 </p>
               </CardContent>
             </Card>
@@ -218,19 +217,19 @@ const ContactUs = () => {
             {/* FAQ Preview */}
             <Card className="border-0 bg-gradient-to-r from-primary/10 to-primary-glow/10">
               <CardContent className="p-8">
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Quick Questions?</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-4">{t('contact.quickQuestions')}</h3>
                 <div className="space-y-3">
                   <div>
-                    <p className="font-medium text-gray-900">How long does shipping take?</p>
-                    <p className="text-sm text-gray-600">3-7 business days for standard shipping</p>
+                    <p className="font-medium text-gray-900">{t('contact.faq1q')}</p>
+                    <p className="text-sm text-gray-600">{t('contact.faq1a')}</p>
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">What file formats do you accept?</p>
-                    <p className="text-sm text-gray-600">JPG, PNG, PDF up to 20MB</p>
+                    <p className="font-medium text-gray-900">{t('contact.faq2q')}</p>
+                    <p className="text-sm text-gray-600">{t('contact.faq2a')}</p>
                   </div>
                   <div>
-                    <p className="font-medium text-gray-900">Do you offer refunds?</p>
-                    <p className="text-sm text-gray-600">30-day money-back guarantee</p>
+                    <p className="font-medium text-gray-900">{t('contact.faq3q')}</p>
+                    <p className="text-sm text-gray-600">{t('contact.faq3a')}</p>
                   </div>
                 </div>
               </CardContent>

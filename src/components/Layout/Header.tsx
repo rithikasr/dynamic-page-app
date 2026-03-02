@@ -36,7 +36,7 @@ const Header = () => {
   const navItems = [
     { path: '/', label: t('nav.home') },
     { path: '/explore', label: t('nav.explore') },
-    ...(isLoggedIn ? [{ path: '/my-orders', label: 'My Orders' }] : []),
+    ...(isLoggedIn ? [{ path: '/my-orders', label: t('nav.myOrders') }] : []),
     { path: '/about', label: t('nav.about') },
     { path: '/contact', label: t('nav.contact') },
   ];
@@ -74,7 +74,7 @@ const Header = () => {
               <Button asChild variant="outline" size="sm" className="border-pink-200 text-pink-600 hover:bg-pink-50 hover:text-pink-700">
                 <Link to="/admin/orders" className="flex items-center gap-2">
                   <LayoutDashboard className="h-4 w-4" />
-                  Admin Panel
+                  {t('nav.adminPanel')}
                 </Link>
               </Button>
             )}
@@ -97,13 +97,13 @@ const Header = () => {
             {isLoggedIn ? (
               <Button variant="ghost" size="sm" onClick={handleLogout} className="flex items-center space-x-1">
                 <LogOut className="h-4 w-4" />
-                <span>Logout</span>
+                <span>{t('header.logout')}</span>
               </Button>
             ) : (
               <Button asChild variant="ghost" size="sm" className="flex items-center space-x-1">
                 <Link to="/login">
                   <LogIn className="h-4 w-4" />
-                  <span>Login / Register</span>
+                  <span>{t('header.login')}</span>
                 </Link>
               </Button>
             )}
@@ -151,7 +151,7 @@ const Header = () => {
                   onClick={() => setIsMenuOpen(false)}
                 >
                   <LayoutDashboard className="h-4 w-4" />
-                  Admin Panel
+                  {t('nav.adminPanel')}
                 </Link>
               )}
               <div className="flex items-center justify-between pt-4 border-t border-gray-200">
@@ -173,7 +173,7 @@ const Header = () => {
                     className="flex items-center space-x-1"
                   >
                     <LogOut className="h-4 w-4" />
-                    <span>Logout</span>
+                    <span>{t('header.logout')}</span>
                   </Button>
                 ) : (
                   <Button
@@ -185,7 +185,7 @@ const Header = () => {
                   >
                     <Link to="/login">
                       <LogIn className="h-4 w-4" />
-                      <span>Login / Register</span>
+                      <span>{t('header.login')}</span>
                     </Link>
                   </Button>
                 )}

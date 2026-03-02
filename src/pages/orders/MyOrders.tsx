@@ -7,6 +7,7 @@ import { Loader2, Package, ArrowLeft } from "lucide-react";
 import { API_ENDPOINTS, getAuthHeaders, getAuthToken } from "@/constants/apiConstants";
 import Header from "@/components/Layout/Header";
 import Footer from "@/components/Layout/Footer";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 type OrderItem = {
   product_name: string;
@@ -28,6 +29,7 @@ type Order = {
 
 export default function MyOrders() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -63,7 +65,7 @@ export default function MyOrders() {
         <Header />
         <div className="flex-grow flex items-center justify-center gap-2 text-pink-600">
           <Loader2 className="animate-spin" />
-          Loading your orders...
+          {t('orders.loading')}
         </div>
         <Footer />
       </div>
@@ -99,7 +101,7 @@ export default function MyOrders() {
             </Button>
             <h1 className="text-3xl md:text-4xl font-extrabold text-[#111827] flex items-center gap-3">
               <Package className="text-pink-500" />
-              My Orders
+              {t('orders.title')}
             </h1>
           </div>
 
@@ -107,7 +109,7 @@ export default function MyOrders() {
             <div className="relative w-full sm:w-64">
               <input
                 type="text"
-                placeholder="Search Order ID..."
+                placeholder={t('orders.searchById')}
                 value={searchOrderId}
                 onChange={(e) => setSearchOrderId(e.target.value)}
                 className="w-full pl-4 pr-4 py-2 rounded-2xl border border-pink-100 focus:outline-none focus:ring-2 focus:ring-pink-400 bg-white/80 backdrop-blur-sm text-sm"
@@ -131,7 +133,7 @@ export default function MyOrders() {
                 }}
                 className="text-pink-500 hover:text-pink-600 font-medium"
               >
-                Clear
+                {t('orders.clear')}
               </Button>
             )}
           </div>
@@ -150,7 +152,7 @@ export default function MyOrders() {
             if (orders.length === 0) {
               return (
                 <p className="text-center text-gray-500 mt-10">
-                  You have no orders yet.
+                  {t('orders.noOrders')}
                 </p>
               );
             }
@@ -159,8 +161,8 @@ export default function MyOrders() {
               return (
                 <div className="text-center py-12 bg-white/50 backdrop-blur-sm rounded-3xl border border-pink-100 mt-10">
                   <Package className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                  <p className="text-gray-500 font-medium">No matching orders found.</p>
-                  <p className="text-sm text-gray-400 mt-1">Try adjusting your filters or search query.</p>
+                  <p className="text-gray-500 font-medium">{t('orders.noMatch')}</p>
+                  <p className="text-sm text-gray-400 mt-1">{t('orders.noMatchHint')}</p>
                 </div>
               );
             }
@@ -175,7 +177,7 @@ export default function MyOrders() {
                   <div className="flex justify-between items-start mb-6">
                     <div>
                       <p className="font-bold text-pink-600">
-                        Order #{order._id.slice(-6)}
+                        {t('orders.order')} #{order._id.slice(-6)}
                       </p>
                       <p className="text-sm text-gray-500 mt-1">
                         {new Date(order.createdAt).toLocaleString()}
@@ -196,14 +198,14 @@ export default function MyOrders() {
                   {/* Summary */}
                   <div className="grid grid-cols-2 gap-6 mb-6">
                     <div className="p-4 rounded-2xl bg-[#FDF2F8]">
-                      <p className="text-sm text-pink-500">Email</p>
+                      <p className="text-sm text-pink-500">{t('orders.email')}</p>
                       <p className="font-semibold text-gray-900">
                         {order.customer_email}
                       </p>
                     </div>
 
                     <div className="p-4 rounded-2xl bg-[#FCE7F3]">
-                      <p className="text-sm text-pink-500">Total</p>
+                      <p className="text-sm text-pink-500">{t('orders.total')}</p>
                       <p className="font-semibold text-pink-600">
                         ₹{order.total_amount} {order.currency.toUpperCase()}
                       </p>
@@ -211,7 +213,7 @@ export default function MyOrders() {
                   </div>
 
                   {/* Items */}
-                  <h3 className="font-bold mb-3 text-gray-800">Items</h3>
+                  <h3 className="font-bold mb-3 text-gray-800">{t('orders.items')}</h3>
                   <div className="space-y-3">
                     {order.order_items.map((item, idx) => (
                       <div
@@ -236,7 +238,7 @@ export default function MyOrders() {
                             {item.product_name}
                           </p>
                           <p className="text-sm text-gray-500">
-                            Qty: {item.quantity}
+                            {t('cart.qty')}: {item.quantity}
                           </p>
                         </div>
 
