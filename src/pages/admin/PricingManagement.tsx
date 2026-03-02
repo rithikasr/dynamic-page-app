@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,8 @@ import AdminNavbar from "@/components/admin/AdminNavbar";
 
 export default function AdminPricingPanel() {
     const [phoneCasePrice, setPhoneCasePrice] = useState(499);
+    const [perElementPrice, setPerElementPrice] = useState(50);
+    const [maxElementsForBasePrice, setMaxElementsForBasePrice] = useState(3);
     const [tshirtTypes, setTshirtTypes] = useState<TShirtType[]>([
         { id: 'half-sleeve', name: 'Rounded Neck (Half Sleeve)', price: 599 },
         { id: 'v-neck', name: 'V-Neck T-Shirt', price: 649 },
@@ -29,11 +31,7 @@ export default function AdminPricingPanel() {
     const [saving, setSaving] = useState<'phone' | 'tshirt' | null>(null);
     const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-    useEffect(() => {
-        fetchAllPricing();
-    }, []);
-
-    const fetchAllPricing = async () => {
+    const fetchAllPricing = useCallback(async () => {
         setLoading(true);
         try {
             // Fetch phone case pricing
@@ -41,6 +39,8 @@ export default function AdminPricingPanel() {
             const phoneCaseData = await phoneCaseRes.json();
             if (phoneCaseData.success && phoneCaseData.pricing) {
                 setPhoneCasePrice(phoneCaseData.pricing.basePrice);
+                setPerElementPrice(phoneCaseData.pricing.perElementPrice || 0);
+                setMaxElementsForBasePrice(phoneCaseData.pricing.maxElementsForBasePrice || 0);
             }
 
             // Fetch t-shirt pricing
@@ -55,7 +55,11 @@ export default function AdminPricingPanel() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        fetchAllPricing();
+    }, [fetchAllPricing]);
 
     const updatePhoneCasePrice = async () => {
         setSaving('phone');
@@ -63,14 +67,18 @@ export default function AdminPricingPanel() {
             const res = await fetch(API_ENDPOINTS.PRICING.ADMIN.PHONE_CASE, {
                 method: 'POST',
                 headers: getAuthHeaders(),
-                body: JSON.stringify({ basePrice: phoneCasePrice })
+                body: JSON.stringify({
+                    basePrice: phoneCasePrice,
+                    perElementPrice,
+                    maxElementsForBasePrice
+                })
             });
 
             const data = await res.json();
             if (data.success) {
-                showMessage('success', 'Phone case price updated successfully!');
+                showMessage('success', 'Phone case pricing updated successfully!');
             } else {
-                showMessage('error', 'Failed to update phone case price');
+                showMessage('error', 'Failed to update phone case pricing');
             }
         } catch (err) {
             console.error('Error updating phone case price:', err);
@@ -204,8 +212,45 @@ export default function AdminPricingPanel() {
                                 step="1"
                             />
                             <p className="text-xs text-gray-500 mt-1">
-                                This price applies to all phone case models
+                                Standard price including up to {maxElementsForBasePrice} elements.
                             </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <Label htmlFor="maxElements" className="text-sm font-medium text-gray-700">
+                                    Free Elements
+                                </Label>
+                                <Input
+                                    id="maxElements"
+                                    type="number"
+                                    value={maxElementsForBasePrice}
+                                    onChange={(e) => setMaxElementsForBasePrice(Number(e.target.value))}
+                                    className="mt-1"
+                                    min="0"
+                                    step="1"
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="perElement" className="text-sm font-medium text-gray-700">
+                                    Price Per Extra (₹)
+                                </Label>
+                                <Input
+                                    id="perElement"
+                                    type="number"
+                                    value={perElementPrice}
+                                    onChange={(e) => setPerElementPrice(Number(e.target.value))}
+                                    className="mt-1"
+                                    min="0"
+                                    step="1"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg text-xs space-y-1 text-blue-800">
+                            <p className="font-semibold uppercase tracking-wider">Example Calculation:</p>
+                            <p>• {maxElementsForBasePrice} elements: ₹{phoneCasePrice}</p>
+                            <p>• {maxElementsForBasePrice + 2} elements: ₹{phoneCasePrice} + (2 × ₹{perElementPrice}) = ₹{phoneCasePrice + (2 * perElementPrice)}</p>
                         </div>
                         <Button
                             onClick={updatePhoneCasePrice}
@@ -273,6 +318,9 @@ export default function AdminPricingPanel() {
                     <div className="bg-white p-3 rounded-lg shadow-sm">
                         <p className="text-xs text-gray-500 mb-1">Phone Case</p>
                         <p className="text-2xl font-bold text-blue-600">₹{phoneCasePrice}</p>
+                        <p className="text-[10px] text-gray-400 mt-1 line-clamp-1">
+                            +₹{perElementPrice} per element (above {maxElementsForBasePrice})
+                        </p>
                     </div>
                     {tshirtTypes.map((type) => (
                         <div key={type.id} className="bg-white p-3 rounded-lg shadow-sm">

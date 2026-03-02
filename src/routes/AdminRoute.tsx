@@ -4,16 +4,10 @@ type AdminRouteProps = {
   children: React.ReactNode;
 };
 
-const AdminRoute = ({ children }: any) => {
+const AdminRoute = ({ children }: AdminRouteProps) => {
   const role = localStorage.getItem("role");
 
-  return role === "admin" || "null" || "undefined" ? children : <Navigate to="/" />;
+  return role === "admin" ? children : <Navigate to="/" replace />;
 };
-
-// const AdminRoute = ({ children }: AdminRouteProps) => {
-//   const role = localStorage.getItem("role");
-
-//   return role === "admin" ? children : <Navigate to="/" replace />;
-// };
 
 export default AdminRoute;

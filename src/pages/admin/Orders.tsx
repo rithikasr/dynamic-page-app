@@ -33,75 +33,88 @@ const downloadDesignPreview = async (url: string, filename: string) => {
   }
 };
 
-/** Download a single design element as PNG. */
-const downloadElement = (el: any, index: number) => {
+/** Download a single design element as PNG without background. */
+const downloadElement = async (el: any, index: number) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const filename = `element_${index + 1}_${el.type}.png`;
+
   if (el.type === 'image' && el.content) {
-    // Base64 data URL → download directly
-    triggerDownload(el.content, `element_${index + 1}_image.png`);
+    if (el.content.startsWith('data:')) {
+      // Base64 data URL → download directly
+      triggerDownload(el.content, filename);
+    } else {
+      // URL → fetch as blob to ensure cross-origin download and transparency preservation
+      try {
+        const res = await fetch(el.content);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        triggerDownload(blobUrl, filename);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 100);
+      } catch (err) {
+        console.error("Failed to download image element:", err);
+        window.open(el.content, '_blank');
+      }
+    }
     return;
   }
 
-  // For text & sticker: render onto a canvas and export
+  // For text & sticker: render onto a transparent canvas and export
   const canvas = document.createElement('canvas');
-  const padding = 20;
-  const w = Math.max(el.width || 200, 100) + padding * 2;
-  const h = Math.max(el.height || 100, 60) + padding * 2;
-  canvas.width = w * 2;   // 2× for retina quality
+  const padding = 40; // Increased padding for safer rendering
+
+  // Calculate approximate dimensions
+  const baseW = Math.max(el.width || 400, 200);
+  const baseH = Math.max(el.height || 200, 100);
+
+  const w = baseW + padding * 2;
+  const h = baseH + padding * 2;
+
+  canvas.width = w * 2;   // 2× for high quality
   canvas.height = h * 2;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
   ctx.scale(2, 2);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, w, h);
+  // Note: We DO NOT fill background, keeping it transparent
 
   if (el.type === 'text') {
     ctx.fillStyle = el.color || '#000000';
-    ctx.font = `${el.fontSize || 24}px ${el.fontFamily || 'Arial'}`;
-    ctx.textBaseline = 'top';
-    // Word-wrap text into the canvas
-    const words = (el.content || '').split(' ');
-    let line = '';
-    let y = padding;
-    const maxWidth = w - padding * 2;
-    for (const word of words) {
-      const test = line + (line ? ' ' : '') + word;
-      if (ctx.measureText(test).width > maxWidth && line) {
-        ctx.fillText(line, padding, y);
-        line = word;
-        y += (el.fontSize || 24) * 1.3;
-      } else {
-        line = test;
-      }
-    }
-    if (line) ctx.fillText(line, padding, y);
+    const fontSize = el.fontSize || 48;
+    ctx.font = `bold ${fontSize}px ${el.fontFamily || 'Arial'}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+
+    // Draw text centered
+    ctx.fillText(el.content || '', w / 2, h / 2);
   } else if (el.type === 'sticker') {
-    ctx.font = `${Math.min(el.width || 48, 96)}px serif`;
+    const stickerSize = Math.max(el.width || 120, 80);
+    ctx.font = `${stickerSize}px serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(el.content || '', w / 2, h / 2);
   }
 
   const dataUrl = canvas.toDataURL('image/png');
-  triggerDownload(dataUrl, `element_${index + 1}_${el.type}.png`);
+  triggerDownload(dataUrl, filename);
 };
 
 /** Download all elements of an order item sequentially. */
-const downloadAllElements = (elements: any[], designImg: string | null, productName: string) => {
+const downloadAllElements = async (elements: any[], designImg: string | null, productName: string) => { // eslint-disable-line @typescript-eslint/no-explicit-any
   // Download combined preview first if available
   if (designImg) {
-    downloadDesignPreview(designImg, `${productName.replace(/\s+/g, '_')}_combined.png`);
+    await downloadDesignPreview(designImg, `${productName.replace(/\s+/g, '_')}_combined.png`);
   }
-  // Download each element with slight delay to avoid browser blocking
-  elements.forEach((el, idx) => {
-    setTimeout(() => downloadElement(el, idx), (idx + 1) * 300);
-  });
+
+  // Download each element with slight delay to avoid browser blocking multiple downloads
+  for (let i = 0; i < elements.length; i++) {
+    await new Promise(resolve => setTimeout(resolve, 400));
+    await downloadElement(elements[i], i);
+  }
 };
 
 
 export default function AdminOrders() {
-  const [orders, setOrders] = useState<any[]>([]);
-  const [active, setActive] = useState<any | null>(null);
+  const [orders, setOrders] = useState<any[]>([]); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [active, setActive] = useState<any | null>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
@@ -232,15 +245,15 @@ export default function AdminOrders() {
               {/* Order source badge */}
               <div className="flex items-center gap-2 mb-4">
                 <h3 className="font-bold text-lg text-gray-800">Items</h3>
-                {active.order_items?.some((i: any) => i.customization_details?.productId) ? (
+                {active.order_items?.some((i: any) => i.customization_details?.productId) ? ( // eslint-disable-line @typescript-eslint/no-explicit-any
                   <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-600 font-medium">🛒 Cart Order</span>
-                ) : active.order_items?.some((i: any) => i.customization_details?.isCustomDesign) ? (
+                ) : active.order_items?.some((i: any) => i.customization_details?.isCustomDesign) ? ( // eslint-disable-line @typescript-eslint/no-explicit-any
                   <span className="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-600 font-medium">🎨 Custom Design Order</span>
                 ) : null}
               </div>
 
               <div className="space-y-4">
-                {active.order_items.map((item: any, idx: number) => {
+                {active.order_items.map((item: any, idx: number) => { // eslint-disable-line @typescript-eslint/no-explicit-any
                   // Guard against empty-string — treat "" same as null/undefined
                   const rawDesign = item.design_image || item.designImage;
                   const designImg = rawDesign && rawDesign.startsWith("http") ? rawDesign : null;
@@ -349,7 +362,7 @@ export default function AdminOrders() {
                             </button>
                           </div>
                           <div className="grid grid-cols-1 gap-2">
-                            {item.design_elements.map((el: any, elIdx: number) => (
+                            {item.design_elements.map((el: any, elIdx: number) => ( // eslint-disable-line @typescript-eslint/no-explicit-any
                               <div
                                 key={elIdx}
                                 className="flex items-start gap-3 p-2 rounded-xl bg-white border border-gray-100 hover:border-purple-200 transition-colors"

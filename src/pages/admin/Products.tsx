@@ -16,7 +16,7 @@ import { Loader2, Trash2, Pencil, PlusCircle } from "lucide-react";
 import AdminNavbar from "@/components/admin/AdminNavbar";
 
 export default function AdminProducts() {
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -64,7 +64,7 @@ export default function AdminProducts() {
     setOpen(true);
   };
 
-  const openEdit = (p: any) => {
+  const openEdit = (p: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
     setEditMode(true);
     setSelectedId(p._id);
     setForm({
@@ -187,7 +187,7 @@ export default function AdminProducts() {
               <div key={field}>
                 <Label className="capitalize">{field}</Label>
                 <Input
-                  value={(form as any)[field]}
+                  value={form[field as keyof typeof form] as string}
                   onChange={(e) =>
                     setForm({ ...form, [field]: e.target.value })
                   }

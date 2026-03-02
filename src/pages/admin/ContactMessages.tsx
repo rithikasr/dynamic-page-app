@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -57,11 +57,7 @@ export default function AdminContactMessages() {
     const [updatingStatus, setUpdatingStatus] = useState(false);
     const navigate = useNavigate();
 
-    useEffect(() => {
-        fetchMessages();
-    }, []);
-
-    const fetchMessages = async () => {
+    const fetchMessages = useCallback(async () => {
         try {
             const res = await fetch(`${API_BASE_URL}/admin/contact/messages`, {
                 headers: getAuthHeaders(),
@@ -76,7 +72,11 @@ export default function AdminContactMessages() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [active]);
+
+    useEffect(() => {
+        fetchMessages();
+    }, [fetchMessages]);
 
     const updateStatus = async (id: string, status: "new" | "read" | "replied") => {
         setUpdatingStatus(true);

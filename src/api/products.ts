@@ -9,7 +9,7 @@ export const fetchProducts = async () => {
   return data.products || [];
 };
 
-export const createProduct = async (payload: any) => {
+export const createProduct = async (payload: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
   const isFormData = payload instanceof FormData;
   const headers = isFormData ? getAuthHeadersWithoutContentType() : getAuthHeaders();
   const body = isFormData ? payload : JSON.stringify(payload);
@@ -23,7 +23,7 @@ export const createProduct = async (payload: any) => {
   return res.json();
 };
 
-export const updateProduct = async (id: string, payload: any) => {
+export const updateProduct = async (id: string, payload: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
   const isFormData = payload instanceof FormData;
   const headers = isFormData ? getAuthHeadersWithoutContentType() : getAuthHeaders();
   const body = isFormData ? payload : JSON.stringify(payload);

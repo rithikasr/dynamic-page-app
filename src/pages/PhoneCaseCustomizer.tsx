@@ -23,6 +23,7 @@ import {
     Loader2
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 import { useLanguage } from '@/contexts/LanguageContext';
 import Moveable from 'react-moveable';
 
@@ -37,14 +38,16 @@ const GENERIC_PHONE_TEMPLATE: PhoneModel = {
     frameWidth: 350,
     frameHeight: 710,
     printArea: { x: 25, y: 125, width: 300, height: 500 },
-    camera: {
-        type: 'triple-vertical',
-        x: 30,
-        y: 30,
-        width: 70,
-        height: 100,
-        borderRadius: '30px'
-    },
+    cameras: [
+        {
+            type: 'triple-vertical',
+            x: 30,
+            y: 30,
+            width: 70,
+            height: 100,
+            borderRadius: '30px'
+        }
+    ],
     available: true
 };
 
@@ -115,7 +118,7 @@ export default function PhoneCaseCustomizer() {
                 const res = await fetch(`${API_ENDPOINTS.DEVICE_MODELS.BASE}?type=phone-case`);
                 const data = await res.json();
                 if (data.success && data.models) {
-                    const dynamicMapped = data.models.reduce((acc: any, m: any) => {
+                    const dynamicMapped = data.models.reduce((acc: Record<string, PhoneModel>, m: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
                         acc[m._id] = {
                             id: m._id,
                             name: m.modelName,
@@ -123,7 +126,8 @@ export default function PhoneCaseCustomizer() {
                             frameWidth: m.frameWidth,
                             frameHeight: m.frameHeight,
                             printArea: m.printArea,
-                            camera: m.camera,
+                            cameras: m.cameras,
+                            camera: m.camera, // keep for safety
                             available: m.available
                         };
                         return acc;
@@ -152,8 +156,15 @@ export default function PhoneCaseCustomizer() {
     const [selectedElement, setSelectedElement] = useState<string | null>(null);
     const [moveableTarget, setMoveableTarget] = useState<HTMLElement | null>(null);
     const [showPreview, setShowPreview] = useState(false);
-    const [targetProduct, setTargetProduct] = useState<any>(null);
-    const [phoneCasePrice, setPhoneCasePrice] = useState(499); // Dynamic pricing from backend
+    const [targetProduct, setTargetProduct] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const [phoneCasePrice, setPhoneCasePrice] = useState(499); // Base price from backend
+    const [perElementPrice, setPerElementPrice] = useState(0);
+    const [maxElementsForBasePrice, setMaxElementsForBasePrice] = useState(0);
+
+    // Calculate dynamic price based on elements
+    const elementCount = designElements.length;
+    const extraElements = Math.max(0, elementCount - maxElementsForBasePrice);
+    const totalPrice = phoneCasePrice + (extraElements * perElementPrice);
 
     // Text editor state
     const [textInput, setTextInput] = useState('');
@@ -325,6 +336,8 @@ export default function PhoneCaseCustomizer() {
                 const data = await res.json();
                 if (data.success && data.pricing) {
                     setPhoneCasePrice(data.pricing.basePrice);
+                    setPerElementPrice(data.pricing.perElementPrice || 0);
+                    setMaxElementsForBasePrice(data.pricing.maxElementsForBasePrice || 0);
                 }
             } catch (err) {
                 console.error('Failed to fetch phone case pricing:', err);
@@ -385,7 +398,7 @@ export default function PhoneCaseCustomizer() {
             try {
                 const products = await fetchProducts();
                 // Find the phone case product
-                const found = products.find((p: any) =>
+                const found = products.find((p: any) => // eslint-disable-line @typescript-eslint/no-explicit-any
                     p.name.toLowerCase().includes('phone case') ||
                     p.category === 'phone-case'
                 );
@@ -436,82 +449,28 @@ export default function PhoneCaseCustomizer() {
             return;
         }
 
-        console.log("Checking html2canvas:", html2canvas);
-        if (typeof html2canvas === 'undefined' || !html2canvas) {
-            alert("Error: html2canvas library is not loaded properly.");
-            return;
-        }
-
-        // 1. Deselect elements to hide handles for the screenshot
-        setSelectedElement(null);
-        await new Promise(resolve => setTimeout(resolve, 100)); // Wait for render
-        // 2. Capture Design
+        // 1. Capture and upload design image
+        setCartLoading(true);
         let designImageUrl = '';
-        if (canvasRef.current) {
-            try {
-                console.log("Starting design capture...");
-                const canvas = await html2canvas(canvasRef.current, {
-                    useCORS: true,
-                    scale: 2, // Higher quality
-                    backgroundColor: null,
-                    logging: true
-                });
-
-                console.log("Canvas created, converting to blob...");
-                const blob = await new Promise<Blob | null>(resolve =>
-                    canvas.toBlob(resolve, 'image/png')
-                );
-
-                if (blob) {
-                    const formData = new FormData();
-                    formData.append('image', blob, 'design.png');
-
-                    const uploadUrl = `${import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/upload/design`;
-                    console.log("Uploading design to:", uploadUrl);
-
-                    try {
-                        // Upload to new backend endpoint
-                        const uploadRes = await fetch(uploadUrl, {
-                            method: 'POST',
-                            body: formData
-                        });
-
-                        if (uploadRes.ok) {
-                            const uploadData = await uploadRes.json();
-                            designImageUrl = uploadData.url;
-                            console.log("Design image uploaded successfully:", designImageUrl);
-                        } else {
-                            const errorText = await uploadRes.text();
-                            console.error("Design upload failed. Status:", uploadRes.status, "Response:", errorText);
-                            alert(`Warning: Design upload failed (${uploadRes.status}). Proceeding without design image.`);
-                        }
-                    } catch (uploadErr) {
-                        console.error("Network error during design upload:", uploadErr);
-                        alert(`Error uploading design: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}. Check console for details.`);
-                    }
-                } else {
-                    console.error("Failed to create blob from canvas");
-                    alert("Error: Could not process design image.");
+        try {
+            designImageUrl = await captureAndUploadDesign();
+            if (!designImageUrl) {
+                const proceed = confirm("Could not capture your design preview accurately. Do you want to proceed anyway?");
+                if (!proceed) {
+                    setCartLoading(false);
+                    return;
                 }
-            } catch (err) {
-                console.error("Failed to capture design canvas:", err);
-                alert(`Design capture failed: ${err instanceof Error ? err.message : String(err)}. Proceeding without design image...`);
             }
+        } catch (err) {
+            console.error("Capture failed in handleBuy:", err);
         }
 
         console.log("Proceeding to checkout with design URL:", designImageUrl);
 
         // 3. Proceed to Checkout
         const selectedPhoneModel = phoneModels[selectedModel] || GENERIC_PHONE_TEMPLATE;
-        let rawPrice = targetProduct?.price;
-        let finalPrice = phoneCasePrice;
-        if (typeof rawPrice === 'number') {
-            finalPrice = rawPrice;
-        } else if (typeof rawPrice === 'string') {
-            const parsed = parseFloat(rawPrice.replace(/[^0-9.]/g, ''));
-            if (!isNaN(parsed) && parsed > 0) finalPrice = parsed;
-        }
-        if (!finalPrice || isNaN(finalPrice)) finalPrice = 499;
+        const finalPrice = totalPrice;
+
         try {
             const res = await fetch(API_ENDPOINTS.PAYMENT.CREATE_CHECKOUT_SESSION, {
                 method: "POST",
@@ -547,13 +506,92 @@ export default function PhoneCaseCustomizer() {
     const captureAndUploadDesign = async (): Promise<string> => {
         if (!canvasRef.current) return '';
         try {
+            // 1. Deselect to hide handles
             setSelectedElement(null);
-            await new Promise(r => setTimeout(r, 120));
+            setMoveableTarget(null);
+
+            // 2. Scroll to top (html2canvas uses getBoundingClientRect which is viewport-relative)
+            const savedScrollX = window.scrollX;
+            const savedScrollY = window.scrollY;
+            window.scrollTo(0, 0);
+
+            // 3. Wait for React re-render, font loading, scroll settle
+            await Promise.all([
+                new Promise(r => setTimeout(r, 500)),
+                document.fonts.ready
+            ]);
+
+            // 4. Directly modify the REAL DOM to flatten CSS transforms.
+            //    html2canvas cannot render transform: scale() accurately, so we
+            //    convert scale into explicit width/height/left/top/fontSize values.
+            const savedStyles: Array<{ el: HTMLElement; css: string }> = [];
+
+            designElements.forEach(element => {
+                const el = elementRefs.current[element.id];
+                if (!el) return;
+
+                // Save original inline style
+                savedStyles.push({ el, css: el.style.cssText });
+
+                const s = element.scale;
+                const newW = element.width * s;
+                const newH = element.height * s;
+                const newX = element.x + (element.width - newW) / 2;
+                const newY = element.y + (element.height - newH) / 2;
+
+                el.style.left = `${newX}px`;
+                el.style.top = `${newY}px`;
+                el.style.width = `${newW}px`;
+                el.style.height = `${newH}px`;
+                el.style.transform = element.rotation ? `rotate(${element.rotation}deg)` : 'none';
+                el.style.transformOrigin = 'center';
+
+                // Also fix text child
+                if (element.type === 'text') {
+                    const textDiv = el.querySelector('div') as HTMLElement | null;
+                    if (textDiv) {
+                        savedStyles.push({ el: textDiv, css: textDiv.style.cssText });
+                        if (element.fontSize) {
+                            textDiv.style.fontSize = `${element.fontSize * s}px`;
+                        }
+                        textDiv.style.lineHeight = '1';
+                        textDiv.style.margin = '0';
+                        textDiv.style.padding = '0';
+                    }
+                }
+                if (element.type === 'sticker') {
+                    const stickerDiv = el.querySelector('div') as HTMLElement | null;
+                    if (stickerDiv) {
+                        savedStyles.push({ el: stickerDiv, css: stickerDiv.style.cssText });
+                        stickerDiv.style.fontSize = `${3.75 * s}rem`;
+                    }
+                }
+            });
+
+            // Hide Moveable control overlays
+            const moveableBoxes = canvasRef.current.querySelectorAll('.moveable-control-box');
+            moveableBoxes.forEach(m => {
+                const mEl = m as HTMLElement;
+                savedStyles.push({ el: mEl, css: mEl.style.cssText });
+                mEl.style.display = 'none';
+            });
+
+            // Force browser to recalculate layout with our changes
+            void canvasRef.current.offsetHeight;
+
+            // 5. Capture — html2canvas now sees a flat DOM with no CSS scale()
             const canvas = await html2canvas(canvasRef.current, {
                 useCORS: true,
                 scale: 2,
                 backgroundColor: null,
             });
+
+            // 6. Restore everything
+            savedStyles.forEach(({ el, css }) => {
+                el.style.cssText = css;
+            });
+            window.scrollTo(savedScrollX, savedScrollY);
+
             const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/png'));
             if (!blob) return '';
 
@@ -594,16 +632,25 @@ export default function PhoneCaseCustomizer() {
                     customization: {
                         designImageUrl: designImageUrl || null,
                         designElements: designElements, // individual text/image/sticker elements
-                        productType: 'phone-case',
                         phoneModel: phoneModels[selectedModel]?.name || selectedModel,
                         caseColor,
-                        hasCustomDesign: true
+                        hasCustomDesign: true,
+                        price: totalPrice
                     }
+
                 })
             });
             const data = await res.json();
             if (res.ok) {
-                toast({ title: '🛒 Added to Cart!', description: 'Your custom phone case has been saved to cart.' });
+                toast({
+                    title: '🛒 Added to Cart!',
+                    description: 'Your custom phone case has been saved to cart.',
+                    action: (
+                        <ToastAction altText="Go to cart" onClick={() => navigate('/cart')}>
+                            Go to Cart
+                        </ToastAction>
+                    ),
+                });
                 setShowPreview(false);
             } else {
                 toast({ title: 'Error', description: data.message || 'Failed to add to cart', variant: 'destructive' });
@@ -644,7 +691,8 @@ export default function PhoneCaseCustomizer() {
                         productType: 'phone-case',
                         phoneModel: phoneModels[selectedModel]?.name || selectedModel,
                         caseColor,
-                        hasCustomDesign: true
+                        hasCustomDesign: true,
+                        price: totalPrice
                     }
                 })
             });
@@ -667,7 +715,8 @@ export default function PhoneCaseCustomizer() {
             setShowPreview(false);
         } catch (error) {
             console.error(error);
-            toast({ title: 'Error', description: 'Something went wrong', variant: 'destructive' });
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message || 'Something went wrong', variant: 'destructive' });
         } finally {
             setCartLoading(false);
         }
@@ -959,6 +1008,7 @@ export default function PhoneCaseCustomizer() {
                             <div className="flex justify-center items-center">
                                 <div
                                     ref={canvasRef}
+                                    data-capture-root
                                     className="relative rounded-[2.5rem] shadow-2xl overflow-hidden"
                                     style={{
                                         width: model.frameWidth,
@@ -969,72 +1019,142 @@ export default function PhoneCaseCustomizer() {
                                 >
                                     {/* Phone Frame Outline */}
                                     <div
-                                        className="absolute border-[6px] border-gray-900 rounded-[2.5rem] pointer-events-none z-20"
-                                        style={{
-                                            top: 0,
-                                            left: 0,
-                                            width: '100%',
-                                            height: '100%'
-                                        }}
-                                    >
-                                        {/* Back Camera Module */}
-                                        <div
-                                            className="absolute bg-gradient-to-br from-gray-800 to-gray-900 shadow-2xl"
-                                            style={{
-                                                left: model.camera.x,
-                                                top: model.camera.y,
-                                                width: model.camera.width,
-                                                height: model.camera.height,
-                                                borderRadius: model.camera.borderRadius,
-                                                border: '3px solid #1f2937'
-                                            }}
-                                        >
-                                            {/* Camera Lenses based on type */}
-                                            {model.camera.type === 'dual-diagonal' && (
-                                                <>
-                                                    <div className="absolute top-3 left-3 w-8 h-8 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute bottom-3 right-3 w-8 h-8 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute top-3 right-3 w-3 h-3 bg-blue-400 rounded-full" />
-                                                </>
-                                            )}
-                                            {model.camera.type === 'triple-square' && (
-                                                <>
-                                                    <div className="absolute top-3 left-3 w-9 h-9 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute top-3 right-3 w-9 h-9 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute bottom-3 left-3 w-9 h-9 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute bottom-3 right-3 w-4 h-4 bg-amber-400 rounded-full" />
-                                                </>
-                                            )}
-                                            {model.camera.type === 'triple-vertical' && (
-                                                <>
-                                                    <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-10 h-10 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute top-16 left-1/2 transform -translate-x-1/2 w-10 h-10 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-10 h-10 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                </>
-                                            )}
-                                            {model.camera.type === 'quad-vertical' && (
-                                                <>
-                                                    <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-11 h-11 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute top-16 left-1/2 transform -translate-x-1/2 w-11 h-11 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute top-[4.5rem] left-1/2 transform -translate-x-1/2 w-11 h-11 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-11 h-11 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                </>
-                                            )}
-                                            {model.camera.type === 'circular-module' && (
-                                                <>
-                                                    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-gray-950 rounded-full border-3 border-gray-700" />
-                                                    <div className="absolute top-2 right-2 w-6 h-6 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="absolute bottom-2 left-2 w-4 h-4 bg-blue-400 rounded-full" />
-                                                </>
-                                            )}
-                                            {model.camera.type === 'horizontal-bar' && (
-                                                <div className="flex items-center gap-4 px-4 h-full">
-                                                    <div className="w-16 h-10 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                    <div className="w-4 h-4 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                                </div>
-                                            )}
-                                        </div>
+                                        className="absolute border-[6px] border-gray-900 rounded-[2.5rem] pointer-events-none z-40"
+                                        style={{ top: 0, left: 0, width: '100%', height: '100%' }}
+                                    />
+
+                                    {/* Camera Cutouts Mask */}
+                                    <div className="absolute inset-0 pointer-events-none z-30">
+                                        {(model.cameras || (model.camera ? [model.camera] : [])).map((cam: any, idx: number) => ( // eslint-disable-line @typescript-eslint/no-explicit-any
+                                            <div
+                                                key={idx}
+                                                className="absolute bg-gradient-to-br from-gray-900 to-gray-950 border-2 border-gray-700 shadow-inner overflow-hidden"
+                                                style={{
+                                                    left: cam.x,
+                                                    top: cam.y,
+                                                    width: cam.width,
+                                                    height: cam.height,
+                                                    borderRadius: cam.borderRadius,
+                                                }}
+                                            >
+                                                {/* Type-specific camera lens layouts */}
+                                                {cam.type === 'triple-square' && (
+                                                    <div className="relative w-full h-full">
+                                                        {/* Top-left lens */}
+                                                        <div className="absolute top-[12%] left-[12%] w-[35%] h-[35%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                            <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                            <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                        </div>
+                                                        {/* Top-right lens */}
+                                                        <div className="absolute top-[12%] right-[12%] w-[35%] h-[35%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                            <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                            <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                        </div>
+                                                        {/* Bottom-left lens */}
+                                                        <div className="absolute bottom-[12%] left-[12%] w-[35%] h-[35%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                            <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                            <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                        </div>
+                                                        {/* Bottom-right flash - only for default models */}
+                                                        {!cam.flash && <div className="absolute bottom-[18%] right-[18%] w-[20%] h-[20%] bg-gradient-to-br from-amber-200 to-amber-400 rounded-full border border-amber-500 opacity-80" />}
+                                                    </div>
+                                                )}
+
+                                                {cam.type === 'dual-diagonal' && (
+                                                    <div className="relative w-full h-full">
+                                                        {/* Top-left lens */}
+                                                        <div className="absolute top-[10%] left-[10%] w-[40%] h-[40%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                            <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                            <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                        </div>
+                                                        {/* Bottom-right lens */}
+                                                        <div className="absolute bottom-[10%] right-[10%] w-[40%] h-[40%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                            <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                            <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                        </div>
+                                                        {/* Top-right flash - only for default models */}
+                                                        {!cam.flash && <div className="absolute top-[15%] right-[15%] w-[18%] h-[18%] bg-gradient-to-br from-amber-200 to-amber-400 rounded-full border border-amber-500 opacity-80" />}
+                                                        {/* Bottom-left mic hole */}
+                                                        <div className="absolute bottom-[18%] left-[18%] w-[10%] h-[10%] bg-gray-800 rounded-full border border-gray-600" />
+                                                    </div>
+                                                )}
+
+                                                {cam.type === 'triple-vertical' && (
+                                                    <div className="relative w-full h-full flex flex-col items-center justify-evenly py-[8%]">
+                                                        {[0, 1, 2].map(i => (
+                                                            <div key={i} className="w-[55%] aspect-square bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg relative">
+                                                                <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                                <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+
+                                                {cam.type === 'quad-vertical' && (
+                                                    <div className="relative w-full h-full flex flex-col items-center justify-evenly py-[5%]">
+                                                        {[0, 1, 2, 3].map(i => (
+                                                            <div key={i} className="w-[50%] aspect-square bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg relative">
+                                                                <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                                <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+
+                                                {cam.type === 'horizontal-bar' && (
+                                                    <div className="relative w-full h-full flex items-center justify-evenly px-[8%]">
+                                                        <div className="w-[28%] aspect-square bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg relative">
+                                                            <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                        </div>
+                                                        <div className="w-[28%] aspect-square bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg relative">
+                                                            <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                        </div>
+                                                        {!cam.flash && <div className="w-[15%] aspect-square bg-gradient-to-br from-amber-200 to-amber-400 rounded-full border border-amber-500 opacity-80" />}
+                                                    </div>
+                                                )}
+
+                                                {cam.type === 'circular-module' && (
+                                                    <div className="relative w-full h-full">
+                                                        {/* Large center lens */}
+                                                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[55%] h-[55%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                            <div className="absolute inset-[18%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                            <div className="absolute top-[12%] left-[12%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                        </div>
+                                                        {/* Top-right secondary lens */}
+                                                        <div className="absolute top-[8%] right-[8%] w-[28%] h-[28%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                            <div className="absolute inset-[22%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                        </div>
+                                                        {/* Bottom-left flash - only for default models */}
+                                                        {!cam.flash && <div className="absolute bottom-[12%] left-[12%] w-[18%] h-[18%] bg-gradient-to-br from-amber-200 to-amber-400 rounded-full border border-amber-500 opacity-80" />}
+                                                    </div>
+                                                )}
+
+                                                {/* Fallback for unknown/custom camera types */}
+                                                {!['triple-square', 'dual-diagonal', 'triple-vertical', 'quad-vertical', 'horizontal-bar', 'circular-module'].includes(cam.type) && (
+                                                    <div className="relative w-full h-full">
+                                                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-slate-900 rounded-full border border-slate-700 opacity-50" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
                                     </div>
+
+
+                                    {/* Admin-configured Flash LEDs (for custom models only) */}
+                                    {(model.cameras || (model.camera ? [model.camera] : [])).map((cam: any, idx: number) => (
+                                        cam.flash && (
+                                            <div
+                                                key={`flash-${idx}`}
+                                                className="absolute rounded-full bg-gradient-to-br from-amber-200 to-amber-400 border border-amber-500 pointer-events-none z-30"
+                                                style={{
+                                                    left: cam.flash.x,
+                                                    top: cam.flash.y,
+                                                    width: cam.flash.size,
+                                                    height: cam.flash.size,
+                                                }}
+                                            />
+                                        )
+                                    ))}
 
                                     {/* Print Area Guide */}
                                     <div
@@ -1047,11 +1167,12 @@ export default function PhoneCaseCustomizer() {
                                         }}
                                     />
 
-                                    {/* Design Elements */}
-                                    <div className="absolute inset-0 overflow-hidden rounded-[2.5rem]">
+                                    {/* Design Elements Container */}
+                                    <div className="absolute inset-0 overflow-hidden rounded-[2.5rem] z-20">
                                         {designElements.map((element) => (
                                             <div key={element.id}>
                                                 <div
+                                                    data-element-id={element.id}
                                                     ref={(el) => (elementRefs.current[element.id] = el)}
                                                     onClick={() => setSelectedElement(element.id)}
                                                     className={`absolute cursor-move select-none ${selectedElement === element.id ? 'ring-2 ring-purple-500 ring-offset-2' : ''
@@ -1081,6 +1202,7 @@ export default function PhoneCaseCustomizer() {
                                                                 fontFamily: element.fontFamily,
                                                                 color: element.color,
                                                                 whiteSpace: 'nowrap',
+                                                                lineHeight: '1',
                                                                 textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
                                                             }}
                                                         >
@@ -1155,14 +1277,13 @@ export default function PhoneCaseCustomizer() {
                                     <span>🎨 Elements: {designElements.length}</span>
                                 </div>
                             </div>
-                        </Card >
-                    </div >
-                </div >
-            </div >
+                        </Card>
+                    </div>
+                </div>
+            </div>
 
             {/* Request New Model Dialog */}
-            < Dialog open={showRequestForm} onClose={() => setShowRequestForm(false)
-            } maxWidth="sm" fullWidth >
+            <Dialog open={showRequestForm} onClose={() => setShowRequestForm(false)} maxWidth="sm" fullWidth>
                 <DialogTitle className="text-center font-bold text-2xl">
                     📱 Request New Phone Model
                 </DialogTitle>
@@ -1229,111 +1350,190 @@ export default function PhoneCaseCustomizer() {
                 </DialogTitle>
                 <DialogContent>
                     <div className="flex flex-col items-center space-y-6 p-4">
+                        {/*
+                              Instead of manually scaling each element by 0.8,
+                              we render at FULL SIZE (identical to the main canvas)
+                              and use CSS transform: scale(0.8) on the wrapper.
+                              This guarantees the preview matches the captured image exactly.
+                            */}
                         <div
-                            className="relative rounded-[2rem] shadow-2xl"
                             style={{
                                 width: model.frameWidth * 0.8,
                                 height: model.frameHeight * 0.8,
-                                backgroundColor: caseColor,
-                                border: caseColor === 'transparent' ? '2px solid #e5e7eb' : 'none'
+                                overflow: 'hidden',
+                                borderRadius: '2rem',
                             }}
                         >
-                            {/* Simplified preview */}
-                            <div className="absolute border-[5px] border-gray-900 rounded-[2rem] pointer-events-none w-full h-full z-20">
-                                {/* Back Camera Module (scaled) */}
+                            <div
+                                className="relative shadow-2xl overflow-hidden"
+                                style={{
+                                    width: model.frameWidth,
+                                    height: model.frameHeight,
+                                    backgroundColor: caseColor,
+                                    border: caseColor === 'transparent' ? '3px solid #e5e7eb' : 'none',
+                                    borderRadius: '2.5rem',
+                                    transform: 'scale(0.8)',
+                                    transformOrigin: 'top left',
+                                }}
+                            >
+                                {/* Phone Frame Outline */}
                                 <div
-                                    className="absolute bg-gradient-to-br from-gray-800 to-gray-900 shadow-xl"
-                                    style={{
-                                        left: model.camera.x * 0.8,
-                                        top: model.camera.y * 0.8,
-                                        width: model.camera.width * 0.8,
-                                        height: model.camera.height * 0.8,
-                                        borderRadius: model.camera.borderRadius,
-                                        border: '2px solid #1f2937'
-                                    }}
-                                >
-                                    {/* Simplified camera lenses for preview */}
-                                    {/* Detailed camera lenses for preview (scaled 0.8) */}
-                                    {model.camera.type === 'dual-diagonal' && (
-                                        <>
-                                            <div className="absolute top-2 left-2 w-6 h-6 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute bottom-2 right-2 w-6 h-6 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute top-2 right-2 w-2 h-2 bg-blue-400 rounded-full" />
-                                        </>
-                                    )}
-                                    {model.camera.type === 'triple-square' && (
-                                        <>
-                                            <div className="absolute top-2 left-2 w-7 h-7 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute top-2 right-2 w-7 h-7 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute bottom-2 left-2 w-7 h-7 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute bottom-2 right-2 w-3 h-3 bg-amber-400 rounded-full" />
-                                        </>
-                                    )}
-                                    {model.camera.type === 'triple-vertical' && (
-                                        <>
-                                            <div className="absolute top-1 left-1/2 transform -translate-x-1/2 w-8 h-8 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute top-12 left-1/2 transform -translate-x-1/2 w-8 h-8 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-8 h-8 bg-gray-950 rounded-full border border-gray-700" />
-                                        </>
-                                    )}
-                                    {model.camera.type === 'quad-vertical' && (
-                                        <>
-                                            <div className="absolute top-1 left-1/2 transform -translate-x-1/2 w-9 h-9 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute top-12 left-1/2 transform -translate-x-1/2 w-9 h-9 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute top-[3.5rem] left-1/2 transform -translate-x-1/2 w-9 h-9 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-9 h-9 bg-gray-950 rounded-full border border-gray-700" />
-                                        </>
-                                    )}
-                                    {model.camera.type === 'circular-module' && (
-                                        <>
-                                            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-11 h-11 bg-gray-950 rounded-full border-2 border-gray-700" />
-                                            <div className="absolute top-1 right-1 w-5 h-5 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="absolute bottom-1 left-1 w-3 h-3 bg-blue-400 rounded-full" />
-                                        </>
-                                    )}
-                                    {model.camera.type === 'horizontal-bar' && (
-                                        <div className="flex items-center gap-2 px-6 h-full">
-                                            <div className="w-12 h-6 bg-gray-950 rounded-full border border-gray-700" />
-                                            <div className="w-2 h-2 bg-gray-950 rounded-full border border-gray-700" />
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
+                                    className="absolute border-[6px] border-gray-900 rounded-[2.5rem] pointer-events-none z-40"
+                                    style={{ top: 0, left: 0, width: '100%', height: '100%' }}
+                                />
 
-                            <div className="absolute inset-0 overflow-hidden rounded-[2rem]">
-                                {designElements.map((element) => (
-                                    <div
-                                        key={element.id}
-                                        className="absolute"
-                                        style={{
-                                            left: element.x * 0.8,
-                                            top: element.y * 0.8,
-                                            width: element.width * 0.8,
-                                            height: element.height * 0.8,
-                                            transform: `rotate(${element.rotation}deg) scale(${element.scale})`,
-                                            transformOrigin: 'center'
-                                        }}
-                                    >
-                                        {element.type === 'image' && (
-                                            <img src={element.content} alt="Design" className="w-full h-full object-cover rounded-lg" />
-                                        )}
-                                        {element.type === 'text' && (
-                                            <div
-                                                style={{
-                                                    fontSize: (element.fontSize || 24) * 0.8,
-                                                    fontFamily: element.fontFamily,
-                                                    color: element.color,
-                                                    fontWeight: 'bold'
-                                                }}
-                                            >
-                                                {element.content}
-                                            </div>
-                                        )}
-                                        {element.type === 'sticker' && (
-                                            <div className="text-5xl">{element.content}</div>
-                                        )}
-                                    </div>
+                                {/* Camera Cutouts */}
+                                <div className="absolute inset-0 pointer-events-none z-30">
+                                    {(model.cameras || (model.camera ? [model.camera] : [])).map((cam: any, idx: number) => (
+                                        <div
+                                            key={idx}
+                                            className="absolute bg-gradient-to-br from-gray-900 to-gray-950 border-2 border-gray-700 shadow-inner overflow-hidden"
+                                            style={{
+                                                left: cam.x,
+                                                top: cam.y,
+                                                width: cam.width,
+                                                height: cam.height,
+                                                borderRadius: cam.borderRadius,
+                                            }}
+                                        >
+                                            {cam.type === 'triple-square' && (
+                                                <div className="relative w-full h-full">
+                                                    <div className="absolute top-[12%] left-[12%] w-[35%] h-[35%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                        <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                        <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                    </div>
+                                                    <div className="absolute top-[12%] right-[12%] w-[35%] h-[35%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                        <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                        <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                    </div>
+                                                    <div className="absolute bottom-[12%] left-[12%] w-[35%] h-[35%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                        <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                        <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                    </div>
+                                                    {!cam.flash && <div className="absolute bottom-[18%] right-[18%] w-[20%] h-[20%] bg-gradient-to-br from-amber-200 to-amber-400 rounded-full border border-amber-500 opacity-80" />}
+                                                </div>
+                                            )}
+                                            {cam.type === 'dual-diagonal' && (
+                                                <div className="relative w-full h-full">
+                                                    <div className="absolute top-[10%] left-[10%] w-[40%] h-[40%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                        <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                        <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                    </div>
+                                                    <div className="absolute bottom-[10%] right-[10%] w-[40%] h-[40%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                        <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                        <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                    </div>
+                                                    {!cam.flash && <div className="absolute top-[15%] right-[15%] w-[18%] h-[18%] bg-gradient-to-br from-amber-200 to-amber-400 rounded-full border border-amber-500 opacity-80" />}
+                                                    <div className="absolute bottom-[18%] left-[18%] w-[10%] h-[10%] bg-gray-800 rounded-full border border-gray-600" />
+                                                </div>
+                                            )}
+                                            {cam.type === 'triple-vertical' && (
+                                                <div className="relative w-full h-full flex flex-col items-center justify-evenly py-[8%]">
+                                                    {[0, 1, 2].map(i => (
+                                                        <div key={i} className="w-[55%] aspect-square bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg relative">
+                                                            <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                            <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            {cam.type === 'quad-vertical' && (
+                                                <div className="relative w-full h-full flex flex-col items-center justify-evenly py-[5%]">
+                                                    {[0, 1, 2, 3].map(i => (
+                                                        <div key={i} className="w-[50%] aspect-square bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg relative">
+                                                            <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                            <div className="absolute top-[15%] left-[15%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            {cam.type === 'horizontal-bar' && (
+                                                <div className="relative w-full h-full flex items-center justify-evenly px-[8%]">
+                                                    <div className="w-[28%] aspect-square bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg relative">
+                                                        <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                    </div>
+                                                    <div className="w-[28%] aspect-square bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg relative">
+                                                        <div className="absolute inset-[20%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                    </div>
+                                                    {!cam.flash && <div className="w-[15%] aspect-square bg-gradient-to-br from-amber-200 to-amber-400 rounded-full border border-amber-500 opacity-80" />}
+                                                </div>
+                                            )}
+                                            {cam.type === 'circular-module' && (
+                                                <div className="relative w-full h-full">
+                                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[55%] h-[55%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                        <div className="absolute inset-[18%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                        <div className="absolute top-[12%] left-[12%] w-[25%] h-[25%] bg-blue-400/30 rounded-full" />
+                                                    </div>
+                                                    <div className="absolute top-[8%] right-[8%] w-[28%] h-[28%] bg-gray-950 rounded-full border-2 border-gray-600 shadow-lg">
+                                                        <div className="absolute inset-[22%] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border border-gray-500" />
+                                                    </div>
+                                                    {!cam.flash && <div className="absolute bottom-[12%] left-[12%] w-[18%] h-[18%] bg-gradient-to-br from-amber-200 to-amber-400 rounded-full border border-amber-500 opacity-80" />}
+                                                </div>
+                                            )}
+                                            {!['triple-square', 'dual-diagonal', 'triple-vertical', 'quad-vertical', 'horizontal-bar', 'circular-module'].includes(cam.type) && (
+                                                <div className="relative w-full h-full">
+                                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-slate-900 rounded-full border border-slate-700 opacity-50" />
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {/* Admin-configured Flash LEDs (for custom models only) */}
+                                {(model.cameras || (model.camera ? [model.camera] : [])).map((cam: any, idx: number) => (
+                                    cam.flash && (
+                                        <div
+                                            key={`flash-${idx}`}
+                                            className="absolute rounded-full bg-gradient-to-br from-amber-200 to-amber-400 border border-amber-500 pointer-events-none z-30"
+                                            style={{
+                                                left: cam.flash.x,
+                                                top: cam.flash.y,
+                                                width: cam.flash.size,
+                                                height: cam.flash.size,
+                                            }}
+                                        />
+                                    )
                                 ))}
+
+                                {/* Design Elements - EXACT same rendering as main canvas */}
+                                <div className="absolute inset-0 overflow-hidden rounded-[2.5rem] z-20">
+                                    {designElements.map((element) => (
+                                        <div
+                                            key={element.id}
+                                            className="absolute"
+                                            style={{
+                                                left: element.x,
+                                                top: element.y,
+                                                width: element.width,
+                                                height: element.height,
+                                                transform: `rotate(${element.rotation}deg) scale(${element.scale})`,
+                                                transformOrigin: 'center'
+                                            }}
+                                        >
+                                            {element.type === 'image' && (
+                                                <img src={element.content} alt="Design" className="w-full h-full object-cover rounded-lg shadow-lg" />
+                                            )}
+                                            {element.type === 'text' && (
+                                                <div
+                                                    className="font-bold"
+                                                    style={{
+                                                        fontSize: element.fontSize,
+                                                        fontFamily: element.fontFamily,
+                                                        color: element.color,
+                                                        whiteSpace: 'nowrap',
+                                                        lineHeight: '1',
+                                                        textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
+                                                    }}
+                                                >
+                                                    {element.content}
+                                                </div>
+                                            )}
+                                            {element.type === 'sticker' && (
+                                                <div className="text-6xl">{element.content}</div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         </div>
 
@@ -1343,12 +1543,21 @@ export default function PhoneCaseCustomizer() {
                                 <span className="text-gray-900">{model.brand} {model.name}</span>
                             </div>
                             <div className="flex justify-between text-sm">
-                                <span className="font-semibold text-gray-700">Elements:</span>
-                                <span className="text-gray-900">{designElements.length} custom elements</span>
+                                <span className="font-semibold text-gray-700">Custom Elements:</span>
+                                <span className="text-gray-900">{designElements.length} elements ({maxElementsForBasePrice} included)</span>
                             </div>
+                            {extraElements > 0 && (
+                                <div className="flex justify-between text-xs text-amber-600 font-medium">
+                                    <span>Extra elements (+{extraElements}):</span>
+                                    <span>₹{extraElements * perElementPrice}</span>
+                                </div>
+                            )}
                             <div className="flex justify-between items-center border-t pt-3">
-                                <span className="font-semibold text-gray-700">Price:</span>
-                                <span className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">₹499</span>
+                                <span className="font-semibold text-gray-700 text-lg">Total Price:</span>
+                                <div className="text-right">
+                                    <span className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">₹{totalPrice}</span>
+                                    {extraElements === 0 && <p className="text-[10px] text-gray-500">Perfect! No extra cost.</p>}
+                                </div>
                             </div>
                         </div>
 
@@ -1370,16 +1579,16 @@ export default function PhoneCaseCustomizer() {
                         </div>
 
                         <div className="flex gap-3 w-full">
-                            <Button
+                            {/* <Button
                                 id="save-for-later-btn"
                                 onClick={handleSaveForLater}
-                                disabled={cartLoading}
+                                disabled={cartLoading} 
                                 variant="outline"
                                 className="flex-1 border-2 border-purple-300 text-purple-700 hover:bg-purple-50"
                             >
                                 {cartLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bookmark className="mr-2 h-4 w-4" />}
                                 Save for Later
-                            </Button>
+                            </Button> */}
                             <Button
                                 id="add-to-cart-btn"
                                 onClick={handleAddToCart}
@@ -1391,8 +1600,8 @@ export default function PhoneCaseCustomizer() {
                             </Button>
                         </div>
                     </div>
-                </DialogContent>
-            </Dialog>
-        </div>
+                </DialogContent >
+            </Dialog >
+        </div >
     );
 }

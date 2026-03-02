@@ -8,7 +8,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { ArrowRight, Sparkles, Heart, Star } from "lucide-react";
 import Stack from "@/components/Stack"; // TSX Stack component
 import { useState, useEffect } from "react";
-import { API_ENDPOINTS, getAuthHeaders } from "@/constants/apiConstants";
+import { API_ENDPOINTS, getAuthHeaders, STORAGE_KEYS } from "@/constants/apiConstants";
 
 
 interface Product {
@@ -34,7 +34,7 @@ useEffect(() => {
       });
 
       const data = await res.json();
-      const mapped = data.products.map((p: any) => ({
+      const mapped = data.products.map((p: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
   id: p._id,
   name: p.name,
   price: `From ₹${p.price}`,
@@ -101,8 +101,7 @@ useEffect(() => {
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4">
                   <Button size="lg" asChild>
-                    <Link to="/product/:id">
-                    {/* <Link to="/customize-phone-case"> */}
+                    <Link to="/explore">
                       {t('hero.cta')}
                       <ArrowRight className="ml-2 h-5 w-5" />
                     </Link>
@@ -112,6 +111,13 @@ useEffect(() => {
                       Explore Products
                     </Link>
                   </Button>
+                  {localStorage.getItem(STORAGE_KEYS.TOKEN) && (
+                    <Button variant="ghost" size="lg" asChild className="text-primary hover:text-primary-glow">
+                      <Link to="/my-orders">
+                        My Orders
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </div>
 

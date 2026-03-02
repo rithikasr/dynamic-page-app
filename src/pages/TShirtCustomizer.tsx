@@ -22,6 +22,7 @@ import {
     Loader2
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 import { useLanguage } from '@/contexts/LanguageContext';
 import Moveable from 'react-moveable';
 import { fetchProducts } from '@/api/products';
@@ -100,7 +101,7 @@ export default function TShirtCustomizer() {
     const [selectedElement, setSelectedElement] = useState<string | null>(null);
     const [moveableTarget, setMoveableTarget] = useState<HTMLElement | null>(null);
     const [showPreview, setShowPreview] = useState(false);
-    const [targetProduct, setTargetProduct] = useState<any>(null);
+    const [targetProduct, setTargetProduct] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
 
     // Dynamic pricing from backend (fallback to TSHIRT_TYPES defaults)
     const [tshirtPricing, setTshirtPricing] = useState<Record<string, number>>({
@@ -287,10 +288,10 @@ export default function TShirtCustomizer() {
                 const res = await fetch(API_ENDPOINTS.PRICING.T_SHIRT);
                 const data = await res.json();
                 if (data.success && data.pricing && data.pricing.tshirtTypes) {
-                    const priceMap: Record<string, number> = {};
-                    data.pricing.tshirtTypes.forEach((type: any) => {
-                        priceMap[type.id] = type.price;
-                    });
+                    const priceMap: Record<string, number> = data.pricing.tshirtTypes.reduce((acc: Record<string, number>, t: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+                        acc[t.id] = t.price;
+                        return acc;
+                    }, {});
                     setTshirtPricing(priceMap);
                 }
             } catch (err) {
@@ -353,10 +354,10 @@ export default function TShirtCustomizer() {
             try {
                 const products = await fetchProducts();
                 // Find the t-shirt product
-                const found = products.find((p: any) =>
+                const found = products.find((p: any) => // eslint-disable-line @typescript-eslint/no-explicit-any
                     p.name.toLowerCase().includes('t-shirt') ||
-                    p.category === 't-shirt' ||
-                    p.category === 'clothing'
+                    p.name.toLowerCase().includes('tshirt') ||
+                    p.category === 't-shirt'
                 );
 
                 if (found) {
@@ -397,71 +398,27 @@ export default function TShirtCustomizer() {
             return;
         }
 
-        console.log("Checking html2canvas:", html2canvas);
-        if (typeof html2canvas === 'undefined' || !html2canvas) {
-            alert("Error: html2canvas library is not loaded properly.");
-            return;
-        }
-
-        // 1. Capture Design
-        setSelectedElement(null);
-        await new Promise(resolve => setTimeout(resolve, 100));
+        // 1. Capture and upload design image
+        setCartLoading(true);
         let designImageUrl = '';
-
-        if (canvasRef.current) {
-            try {
-                console.log("Starting design capture...");
-                const canvas = await html2canvas(canvasRef.current, {
-                    useCORS: true,
-                    scale: 2,
-                    backgroundColor: null,
-                    logging: true // Enable html2canvas logging
-                });
-
-                console.log("Canvas created, converting to blob...");
-                const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
-
-                if (blob) {
-                    const formData = new FormData();
-                    formData.append('image', blob, 'design.png');
-
-                    const uploadUrl = `${import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/upload/design`;
-                    console.log("Uploading design to:", uploadUrl);
-
-                    try {
-                        const uploadRes = await fetch(uploadUrl, {
-                            method: 'POST',
-                            body: formData
-                        });
-
-                        if (uploadRes.ok) {
-                            const uploadData = await uploadRes.json();
-                            designImageUrl = uploadData.url;
-                            console.log("Design image uploaded successfully:", designImageUrl);
-                        } else {
-                            const errorText = await uploadRes.text();
-                            console.error("Design upload failed. Status:", uploadRes.status, "Response:", errorText);
-                            alert(`Warning: Design upload failed (${uploadRes.status}). Proceeding without design image.`);
-                        }
-                    } catch (uploadErr) {
-                        console.error("Network error during design upload:", uploadErr);
-                        alert(`Error uploading design: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}. Check console for details.`);
-                    }
-                } else {
-                    console.error("Failed to create blob from canvas");
-                    alert("Error: Could not process design image.");
+        try {
+            designImageUrl = await captureAndUploadDesign();
+            if (!designImageUrl) {
+                const proceed = confirm("Could not capture your design preview accurately. Do you want to proceed anyway?");
+                if (!proceed) {
+                    setCartLoading(false);
+                    return;
                 }
-            } catch (err) {
-                console.error("Failed to capture design canvas:", err);
-                alert(`Design capture failed: ${err instanceof Error ? err.message : String(err)}. Proceeding without design image...`);
             }
+        } catch (err) {
+            console.error("Capture failed in handleBuy:", err);
         }
 
         console.log("Proceeding to checkout with design URL:", designImageUrl);
 
         // 2. Checkout
         const selectedType = TSHIRT_TYPES.find(t => t.id === shirtType);
-        let rawPrice = tshirtPricing[shirtType] || targetProduct?.price || 599;
+        const rawPrice = tshirtPricing[shirtType] || targetProduct?.price || 599;
         let finalPrice = 599;
         if (typeof rawPrice === 'number') finalPrice = rawPrice;
         else if (typeof rawPrice === 'string') {
@@ -507,14 +464,88 @@ export default function TShirtCustomizer() {
     const captureAndUploadDesign = async (): Promise<string> => {
         if (!canvasRef.current) return '';
         try {
+            // 1. Deselect to hide handles
             setSelectedElement(null);
-            await new Promise(r => setTimeout(r, 120));
-            const { default: html2canvas } = await import('html2canvas');
+            setMoveableTarget(null);
+
+            // 2. Scroll to top
+            const savedScrollX = window.scrollX;
+            const savedScrollY = window.scrollY;
+            window.scrollTo(0, 0);
+
+            // 3. Wait for React re-render, font loading, scroll settle
+            await Promise.all([
+                new Promise(r => setTimeout(r, 500)),
+                document.fonts.ready
+            ]);
+
+            // 4. Directly modify the REAL DOM to flatten CSS transforms
+            const savedStyles: Array<{ el: HTMLElement; css: string }> = [];
+
+            designElements.forEach(element => {
+                const el = elementRefs.current[element.id];
+                if (!el) return;
+
+                savedStyles.push({ el, css: el.style.cssText });
+
+                const s = element.scale;
+                const newW = element.width * s;
+                const newH = element.height * s;
+                const newX = element.x + (element.width - newW) / 2;
+                const newY = element.y + (element.height - newH) / 2;
+
+                el.style.left = `${newX}px`;
+                el.style.top = `${newY}px`;
+                el.style.width = `${newW}px`;
+                el.style.height = `${newH}px`;
+                el.style.transform = element.rotation ? `rotate(${element.rotation}deg)` : 'none';
+                el.style.transformOrigin = 'center';
+
+                if (element.type === 'text') {
+                    const textDiv = el.querySelector('div') as HTMLElement | null;
+                    if (textDiv) {
+                        savedStyles.push({ el: textDiv, css: textDiv.style.cssText });
+                        if (element.fontSize) {
+                            textDiv.style.fontSize = `${element.fontSize * s}px`;
+                        }
+                        textDiv.style.lineHeight = '1';
+                        textDiv.style.margin = '0';
+                        textDiv.style.padding = '0';
+                    }
+                }
+                if (element.type === 'sticker') {
+                    const stickerDiv = el.querySelector('div') as HTMLElement | null;
+                    if (stickerDiv) {
+                        savedStyles.push({ el: stickerDiv, css: stickerDiv.style.cssText });
+                        stickerDiv.style.fontSize = `${3.75 * s}rem`;
+                    }
+                }
+            });
+
+            // Hide Moveable control overlays
+            const moveableBoxes = canvasRef.current.querySelectorAll('.moveable-control-box');
+            moveableBoxes.forEach(m => {
+                const mEl = m as HTMLElement;
+                savedStyles.push({ el: mEl, css: mEl.style.cssText });
+                mEl.style.display = 'none';
+            });
+
+            // Force browser to recalculate layout
+            void canvasRef.current.offsetHeight;
+
+            // 5. Capture — html2canvas now sees a flat DOM with no CSS scale()
             const canvas = await html2canvas(canvasRef.current, {
                 useCORS: true,
                 scale: 2,
                 backgroundColor: null,
             });
+
+            // 6. Restore everything
+            savedStyles.forEach(({ el, css }) => {
+                el.style.cssText = css;
+            });
+            window.scrollTo(savedScrollX, savedScrollY);
+
             const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/png'));
             if (!blob) return '';
 
@@ -563,14 +594,23 @@ export default function TShirtCustomizer() {
             });
             const data = await res.json();
             if (res.ok) {
-                toast({ title: '🛒 Added to Cart!', description: 'Your custom t-shirt has been saved to cart.' });
+                toast({
+                    title: '🛒 Added to Cart!',
+                    description: 'Your custom t-shirt has been saved to cart.',
+                    action: (
+                        <ToastAction altText="Go to cart" onClick={() => navigate('/cart')}>
+                            Go to Cart
+                        </ToastAction>
+                    ),
+                });
                 setShowPreview(false);
             } else {
                 toast({ title: 'Error', description: data.message || 'Failed to add to cart', variant: 'destructive' });
             }
         } catch (error) {
             console.error(error);
-            toast({ title: 'Error', description: 'Something went wrong', variant: 'destructive' });
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message || 'Something went wrong', variant: 'destructive' });
         } finally {
             setCartLoading(false);
         }
@@ -839,7 +879,7 @@ export default function TShirtCustomizer() {
                     {/* Center - Canvas */}
                     <div className="lg:col-span-2">
                         <Card className="p-8 bg-white/90 backdrop-blur-sm shadow-2xl border-2 border-indigo-100 min-h-[700px] flex items-center justify-center">
-                            <div ref={canvasRef} className="relative" style={{ width: TSHIRT_WIDTH, height: TSHIRT_HEIGHT }}>
+                            <div ref={canvasRef} data-capture-root className="relative" style={{ width: TSHIRT_WIDTH, height: TSHIRT_HEIGHT }}>
                                 {/* T-Shirt SVG Shape */}
                                 <svg
                                     viewBox="0 0 500 600"
@@ -872,6 +912,7 @@ export default function TShirtCustomizer() {
                                         {designElements.map((element) => (
                                             <div key={element.id}>
                                                 <div
+                                                    data-element-id={element.id}
                                                     ref={(el) => (elementRefs.current[element.id] = el)}
                                                     onClick={() => setSelectedElement(element.id)}
                                                     className={`absolute cursor-move select-none ${selectedElement === element.id ? 'ring-2 ring-indigo-500 ring-offset-2' : ''
@@ -900,7 +941,8 @@ export default function TShirtCustomizer() {
                                                                 fontSize: element.fontSize,
                                                                 fontFamily: element.fontFamily,
                                                                 color: element.color,
-                                                                whiteSpace: 'nowrap'
+                                                                whiteSpace: 'nowrap',
+                                                                lineHeight: '1'
                                                             }}
                                                         >
                                                             {element.content}

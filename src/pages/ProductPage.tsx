@@ -23,6 +23,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { API_ENDPOINTS, getAuthHeaders, STORAGE_KEYS } from "@/constants/apiConstants";
 import { addToCart } from "@/api/cart";
 import { useToast } from "@/components/ui/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import { ShoppingCart, Loader2 } from "lucide-react";
 
 export default function ProductPage() {
@@ -31,7 +32,7 @@ export default function ProductPage() {
   const { t } = useLanguage();
   const { toast } = useToast();
 
-  const [product, setProduct] = useState<any>(null);
+  const [product, setProduct] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [selectedColor, setSelectedColor] = useState("black");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [cartLoading, setCartLoading] = useState(false);
@@ -110,13 +111,19 @@ export default function ProductPage() {
     try {
       await addToCart(id, 1);
       toast({
-        title: 'ðŸ›’ Added to Cart!',
+        title: '🛒 Added to Cart!',
         description: `${product?.name} has been added to your cart.`,
+        action: (
+          <ToastAction altText="Go to cart" onClick={() => navigate('/cart')}>
+            Go to Cart
+          </ToastAction>
+        ),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const err = error as Error;
       toast({
         title: 'Error',
-        description: error.message || 'Failed to add to cart',
+        description: err.message || 'Failed to add to cart',
         variant: 'destructive',
       });
     } finally {

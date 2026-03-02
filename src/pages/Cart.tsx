@@ -20,14 +20,16 @@ import {
 
 /** Extract product fields whether or not the product is populated. */
 const getProductInfo = (item: CartItem): { id: string; name: string; price: number; image: string } => {
+    const customPrice = item.customization?.price;
+
     if (typeof item.product === 'string') {
-        return { id: item.product, name: 'Product', price: 0, image: '' };
+        return { id: item.product, name: 'Product', price: customPrice ?? 0, image: '' };
     }
     const p = item.product as CartProduct;
     return {
         id: p._id,
         name: p.name,
-        price: p.price,
+        price: customPrice ?? p.price,
         image: Array.isArray(p.images) && p.images.length > 0 ? p.images[0] : '',
     };
 };
@@ -155,7 +157,7 @@ const ItemImage = ({
                 <img
                     src={designUrl}
                     alt={`Custom design for ${name}`}
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                    className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
                 />
                 {/* Zoom hint overlay */}
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
@@ -203,16 +205,17 @@ const Cart = () => {
             const data = await getCart();
             setCartItems(data.cartItems);
             setSavedItems(data.savedForLater);
-        } catch (error: any) {
+        } catch (error) {
+            const err = error as Error;
             toast({
                 title: 'Error',
-                description: error.message || 'Failed to load cart',
+                description: err.message || 'Failed to load cart',
                 variant: 'destructive',
             });
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [toast]);
 
     useEffect(() => {
         const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
@@ -221,7 +224,7 @@ const Cart = () => {
             return;
         }
         fetchCart();
-    }, []);
+    }, [fetchCart, navigate]);
 
     // ── Cart total ──────────────────────────────────────────────────────────
 
@@ -239,8 +242,9 @@ const Cart = () => {
             await removeFromCart(productId, itemIndex);
             await fetchCart();
             toast({ title: '🗑️ Removed from cart' });
-        } catch (error: any) {
-            toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        } catch (error) {
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message, variant: 'destructive' });
         } finally {
             setActionLoading(null);
         }
@@ -253,8 +257,9 @@ const Cart = () => {
             await removeFromSaved(productId, itemIndex);
             await fetchCart();
             toast({ title: '🗑️ Removed from saved list' });
-        } catch (error: any) {
-            toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        } catch (error) {
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message, variant: 'destructive' });
         } finally {
             setActionLoading(null);
         }
@@ -267,8 +272,9 @@ const Cart = () => {
             await saveForLater(productId, itemIndex);
             await fetchCart();
             toast({ title: '💾 Saved for later' });
-        } catch (error: any) {
-            toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        } catch (error) {
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message, variant: 'destructive' });
         } finally {
             setActionLoading(null);
         }
@@ -281,8 +287,9 @@ const Cart = () => {
             await moveBackToCart(productId, itemIndex);
             await fetchCart();
             toast({ title: '🛒 Moved back to cart' });
-        } catch (error: any) {
-            toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        } catch (error) {
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message, variant: 'destructive' });
         } finally {
             setActionLoading(null);
         }
@@ -329,10 +336,11 @@ const Cart = () => {
             } else {
                 toast({ title: 'Error', description: 'No checkout URL returned', variant: 'destructive' });
             }
-        } catch (error: any) {
+        } catch (error) {
+            const err = error as Error;
             toast({
                 title: 'Error',
-                description: error.message || 'Something went wrong',
+                description: err.message || 'Something went wrong',
                 variant: 'destructive',
             });
         } finally {

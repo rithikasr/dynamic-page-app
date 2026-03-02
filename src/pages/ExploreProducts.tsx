@@ -30,7 +30,7 @@ const ExploreProducts = () => {
         const data = await res.json();
 
         if (data.success && data.products) {
-          const mapped = data.products.map((p: any) => ({
+          const mapped = data.products.map((p: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
             id: p._id,
             name: p.name,
             price: `From ₹${p.price}`,

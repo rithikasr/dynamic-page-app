@@ -24,6 +24,7 @@ export interface CartCustomization {
     shirtSize?: string | null;
     shirtColor?: string | null;
     hasCustomDesign?: boolean;
+    price?: number | null;
 }
 
 /** Describes one element placed on the design canvas. */

@@ -21,7 +21,9 @@ const Header = () => {
     try {
       const user = JSON.parse(userStr);
       isAdmin = user.role === 'admin';
-    } catch (e) { }
+    } catch (e) {
+      console.error('Failed to parse user session', e);
+    }
   }
 
   const handleLogout = () => {
@@ -34,6 +36,7 @@ const Header = () => {
   const navItems = [
     { path: '/', label: t('nav.home') },
     { path: '/explore', label: t('nav.explore') },
+    ...(isLoggedIn ? [{ path: '/my-orders', label: 'My Orders' }] : []),
     { path: '/about', label: t('nav.about') },
     { path: '/contact', label: t('nav.contact') },
   ];
