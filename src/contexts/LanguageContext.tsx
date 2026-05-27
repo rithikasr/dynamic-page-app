@@ -310,6 +310,14 @@ const translations: Record<Language, Record<string, string>> = {
     'admin.products.create': 'Create',
     'admin.products.selected': 'Selected',
     'admin.products.deleteConfirm': 'Delete this product?',
+    'admin.products.active': 'Active',
+    'admin.products.inactive': 'Inactive',
+    'admin.products.all': 'All',
+    'admin.products.statusActive': 'Active',
+    'admin.products.statusInactive': 'Inactive',
+    'admin.products.disable': 'Disable',
+    'admin.products.enable': 'Enable',
+    'admin.products.noProducts': 'No products found',
 
     // ─── Admin Pricing ───────────────────────────────────────────────
     'admin.pricing.title': 'Pricing Management',
@@ -719,6 +727,14 @@ const translations: Record<Language, Record<string, string>> = {
     'admin.products.create': '作成',
     'admin.products.selected': '選択済み',
     'admin.products.deleteConfirm': 'この商品を削除しますか？',
+    'admin.products.active': '有効',
+    'admin.products.inactive': '無効',
+    'admin.products.all': 'すべて',
+    'admin.products.statusActive': '有効',
+    'admin.products.statusInactive': '無効',
+    'admin.products.disable': '無効化',
+    'admin.products.enable': '有効化',
+    'admin.products.noProducts': '商品が見つかりません',
 
     // ─── Admin Pricing ───────────────────────────────────────────────
     'admin.pricing.title': '価格管理',

@@ -9,6 +9,15 @@ export const fetchProducts = async () => {
   return data.products || [];
 };
 
+export const fetchAdminProducts = async () => {
+  const res = await fetch(API_ENDPOINTS.ADMIN.PRODUCTS.ALL, {
+    headers: getAuthHeaders(),
+  });
+
+  const data = await res.json();
+  return data.products || [];
+};
+
 export const createProduct = async (payload: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
   const isFormData = payload instanceof FormData;
   const headers = isFormData ? getAuthHeadersWithoutContentType() : getAuthHeaders();
@@ -40,6 +49,15 @@ export const updateProduct = async (id: string, payload: any) => { // eslint-dis
 export const deleteProduct = async (id: string) => {
   const res = await fetch(API_ENDPOINTS.PRODUCTS.BY_ID(id), {
     method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+
+  return res.json();
+};
+
+export const toggleProductActive = async (id: string) => {
+  const res = await fetch(API_ENDPOINTS.ADMIN.PRODUCTS.TOGGLE(id), {
+    method: "PATCH",
     headers: getAuthHeaders(),
   });
 

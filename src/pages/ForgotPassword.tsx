@@ -29,7 +29,7 @@ export default function ForgotPassword() {
             const res = await fetch(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email }),
+                body: JSON.stringify({ email: email.toLowerCase() }),
             });
             const data = await res.json();
 
@@ -64,7 +64,7 @@ export default function ForgotPassword() {
             const res = await fetch(API_ENDPOINTS.AUTH.VERIFY_OTP, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, otp }),
+                body: JSON.stringify({ email: email.toLowerCase(), otp }),
             });
             const data = await res.json();
 
@@ -99,7 +99,7 @@ export default function ForgotPassword() {
             const res = await fetch(API_ENDPOINTS.AUTH.RESET_PASSWORD, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, newPassword }),
+                body: JSON.stringify({ email: email.toLowerCase(), newPassword }),
             });
             const data = await res.json();
 

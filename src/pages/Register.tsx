@@ -30,7 +30,10 @@ const Register = () => {
       const res = await fetch(API_ENDPOINTS.AUTH.REGISTER, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form)
+        body: JSON.stringify({
+          ...form,
+          email: form.email.toLowerCase()
+        })
       });
 
       const data = await res.json();

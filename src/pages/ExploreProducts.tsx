@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import Header from '@/components/Layout/Header';
 import Footer from '@/components/Layout/Footer';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { useState, useEffect } from 'react';
 import { API_ENDPOINTS } from '@/constants/apiConstants';
 import { Loader2 } from 'lucide-react';
@@ -11,7 +12,7 @@ import { Loader2 } from 'lucide-react';
 interface Product {
   id: string;
   name: string;
-  price: string;
+  price: number;
   image?: string;
   stock: number;
   description?: string;
@@ -19,6 +20,7 @@ interface Product {
 
 const ExploreProducts = () => {
   const { t } = useLanguage();
+  const { formatPrice } = useCurrency();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -33,7 +35,7 @@ const ExploreProducts = () => {
           const mapped = data.products.map((p: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
             id: p._id,
             name: p.name,
-            price: `From ₹${p.price}`,
+            price: p.price,
             image: p.image,
             stock: p.stock,
             description: p.description || 'Customizable high-quality product.'
@@ -101,7 +103,7 @@ const ExploreProducts = () => {
                     <div className="flex flex-col space-y-4">
                       <div className="flex items-center justify-between">
                         <span className="text-lg font-bold text-primary">
-                          {product.price}
+                          From {formatPrice(product.price)}
                         </span>
                         <span className={`text-xs font-medium ${product.stock > 0 ? 'text-green-600' : 'text-red-600'}`}>
                           {product.stock > 0 ? `${product.stock} ${t('explore.inStock')}` : t('home.outOfStock')}

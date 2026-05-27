@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { ArrowRight, Sparkles, Heart, Star } from "lucide-react";
 import Stack from "@/components/Stack"; // TSX Stack component
 import { useState, useEffect } from "react";
@@ -13,13 +14,14 @@ import { API_ENDPOINTS, getAuthHeaders, STORAGE_KEYS } from "@/constants/apiCons
 interface Product {
   id: string;
   name: string;
-  price: string;
+  price: number;
    image?: string;
   stock: number;
 }
 
 const HomeContent = () => {
   const { t } = useLanguage();
+  const { formatPrice } = useCurrency();
 
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
 
@@ -34,12 +36,12 @@ useEffect(() => {
 
       const data = await res.json();
       const mapped = data.products.map((p: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
-  id: p._id,
-  name: p.name,
-  price: `From ₹${p.price}`,
-  image: p.image,
-  stock: p.stock,
-}));
+        id: p._id,
+        name: p.name,
+        price: p.price,
+        image: p.image,
+        stock: p.stock,
+      }));
 
 
       
@@ -167,7 +169,7 @@ useEffect(() => {
 </h3>
 
 <p className="text-primary font-bold mb-1">
-  {product.price}
+  From {formatPrice(product.price)}
 </p>
 
 {/* ✅ STOCK DISPLAY */}

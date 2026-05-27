@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { fetchOrders } from "@/api/admin";
+import { useEffect, useState, useCallback } from "react";
+import { fetchOrders, requestOrderApproval } from "@/api/admin";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,10 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import AdminNavbar from "@/components/admin/AdminNavbar";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/use-toast";
+import { CheckCircle2, XCircle, Clock, Send } from "lucide-react";
 
 /** Trigger a browser download from a data URL or object URL. */
 const triggerDownload = (url: string, filename: string) => {
@@ -121,15 +125,50 @@ export default function AdminOrders() {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
+  const [approvalDialogOpen, setApprovalDialogOpen] = useState(false);
+  const [mockupFile, setMockupFile] = useState<File | null>(null);
+  const [mockupPreview, setMockupPreview] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
+
+  const loadOrders = useCallback(() => {
+    setLoading(true);
     fetchOrders()
       .then((data) => {
         setOrders(data);
-        setActive(data[0]);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        setActive((prevActive: any) => {
+          if (prevActive) {
+            const updatedActive = data.find((o: { _id: string }) => o._id === prevActive._id);
+            return updatedActive || prevActive;
+          } else {
+            return data[0] || null;
+          }
+        });
       })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
+  const handleRequestApproval = async () => {
+    if (!mockupFile) return;
+    setIsSubmitting(true);
+    try {
+      await requestOrderApproval(active._id, mockupFile);
+      toast({ title: "Success", description: "Approval request sent to customer." });
+      setApprovalDialogOpen(false);
+      setMockupFile(null);
+      setMockupPreview("");
+      loadOrders();
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message || "Failed to send approval request.", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -186,17 +225,28 @@ export default function AdminOrders() {
                     </p>
                     <div className="flex justify-between items-center mt-2">
                       <span className="text-sm font-semibold text-gray-700">
-                        ₹{order.total_amount}
+                        {order.currency?.toLowerCase() === 'usd' ? '$' : '₹'}{order.total_amount}
                       </span>
-                      <Badge
-                        className={
-                          order.payment_status === "paid"
-                            ? "bg-pink-100 text-pink-600"
-                            : "bg-amber-100 text-amber-700"
-                        }
-                      >
-                        {order.payment_status}
-                      </Badge>
+                      <div className="flex gap-1">
+                        <Badge
+                          className={
+                            order.payment_status === "paid"
+                              ? "bg-pink-100 text-pink-600"
+                              : "bg-amber-100 text-amber-700"
+                          }
+                        >
+                          {order.payment_status}
+                        </Badge>
+                        {order.approvalStatus && order.approvalStatus !== 'none' && (
+                          <Badge variant="outline" className={`
+                            ${order.approvalStatus === 'approved' ? 'border-green-500 text-green-600' : 
+                              order.approvalStatus === 'rejected' ? 'border-red-500 text-red-600' : 
+                              'border-blue-500 text-blue-600'}
+                          `}>
+                            {order.approvalStatus}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -218,15 +268,20 @@ export default function AdminOrders() {
                     {new Date(active.createdAt).toLocaleString()}
                   </p>
                 </div>
-                <Badge
-                  className={
-                    active.payment_status === "paid"
-                      ? "bg-gradient-to-r from-pink-500 to-purple-500 text-white"
-                      : "bg-amber-500 text-white"
-                  }
-                >
-                  {active.payment_status}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    className={
+                      active.payment_status === "paid"
+                        ? "bg-gradient-to-r from-pink-500 to-purple-500 text-white"
+                        : "bg-amber-500 text-white"
+                    }
+                  >
+                    {active.payment_status}
+                  </Badge>
+                  <Badge variant="outline" className="border-pink-300 text-pink-600">
+                    {active.status?.replace('_', ' ') || 'processing'}
+                  </Badge>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 mb-8">
@@ -239,8 +294,64 @@ export default function AdminOrders() {
                 <div className="p-4 rounded-2xl bg-[#FCE7F3]">
                   <p className="text-sm text-pink-500">{t('admin.orders.total')}</p>
                   <p className="font-semibold text-pink-600">
-                    ₹{active.total_amount}
+                    {active.currency?.toLowerCase() === 'usd' ? '$' : '₹'}{active.total_amount}
                   </p>
+                </div>
+              </div>
+
+              {/* Design Approval Section */}
+              <div className="mb-8 p-6 rounded-3xl bg-white border-2 border-pink-100 shadow-sm">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
+                    🛡️ Design Approval Status
+                  </h3>
+                  {(!active.approvalStatus || active.approvalStatus === 'none' || active.approvalStatus === 'rejected') && (
+                    <Button 
+                      onClick={() => setApprovalDialogOpen(true)} 
+                      size="sm" 
+                      className="bg-pink-600 hover:bg-pink-700 gap-2"
+                    >
+                      <Send size={14} />
+                      {active.approvalStatus === 'rejected' ? 'Send New Design for Approval' : 'Request Customer Approval'}
+                    </Button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-3 rounded-full ${
+                      active.approvalStatus === 'approved' ? 'bg-green-100 text-green-600' :
+                      active.approvalStatus === 'rejected' ? 'bg-red-100 text-red-600' :
+                      active.approvalStatus === 'pending' ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400'
+                    }`}>
+                      {active.approvalStatus === 'approved' ? <CheckCircle2 /> :
+                       active.approvalStatus === 'rejected' ? <XCircle /> :
+                       active.approvalStatus === 'pending' ? <Clock /> : <Clock />}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-700 capitalize">
+                        {active.approvalStatus || 'Not Started'}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {active.approvalStatus === 'pending' ? 'Sent to customer for review' :
+                         active.approvalStatus === 'approved' ? 'Customer has approved this design' :
+                         active.approvalStatus === 'rejected' ? 'Customer rejected this design' : 'No approval requested yet'}
+                      </p>
+                      {active.approvalStatus === 'rejected' && active.rejectionReason && (
+                        <div className="mt-2 p-3 bg-red-50 border border-red-100 rounded-lg max-w-xs break-words">
+                          <p className="text-[10px] font-bold text-red-600 uppercase mb-1">Customer Comments / Changes</p>
+                          <p className="text-xs text-red-800 italic">"{active.rejectionReason}"</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {active.approvalImage && (
+                    <div className="border rounded-xl overflow-hidden bg-gray-50">
+                      <p className="text-[10px] px-2 py-1 bg-gray-200 font-bold text-gray-600 uppercase">Current Mockup sent</p>
+                      <img src={active.approvalImage} alt="Mockup" className="w-full h-24 object-contain" />
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -315,7 +426,7 @@ export default function AdminOrders() {
                           )}
                         </div>
                         <p className="font-bold text-pink-600 ml-4">
-                          ₹{item.unit_price}
+                          {active.currency?.toLowerCase() === 'usd' ? '$' : '₹'}{item.unit_price}
                         </p>
                       </div>
 
@@ -449,6 +560,58 @@ export default function AdminOrders() {
           )}
         </Card>
       </div>
+
+      {/* Approval Request Dialog */}
+      <Dialog open={approvalDialogOpen} onOpenChange={setApprovalDialogOpen}>
+        <DialogContent className="rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>Request Design Approval</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-gray-500">
+              Upload the design mockup you want the customer to approve. They will see this image in their order details.
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="mockup">Mockup Image</Label>
+              <Input 
+                id="mockup"
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setMockupFile(file);
+                    setMockupPreview(URL.createObjectURL(file));
+                  } else {
+                    setMockupFile(null);
+                    setMockupPreview("");
+                  }
+                }}
+                className="border-pink-200 file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-pink-50 file:text-pink-700 hover:file:bg-pink-100 cursor-pointer pt-2"
+              />
+            </div>
+            {mockupPreview && (
+              <div className="border-2 border-dashed border-pink-100 rounded-2xl p-2 bg-pink-50">
+                <p className="text-[10px] text-pink-400 font-bold mb-1 uppercase">Preview</p>
+                <img src={mockupPreview} alt="Mockup Preview" className="w-full h-40 object-contain rounded-lg" />
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setApprovalDialogOpen(false); setMockupFile(null); setMockupPreview(""); }} disabled={isSubmitting}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleRequestApproval} 
+              disabled={!mockupFile || isSubmitting}
+              className="bg-pink-600 hover:bg-pink-700"
+            >
+              {isSubmitting ? <Loader2 className="animate-spin mr-2" /> : <Send className="mr-2 h-4 w-4" />}
+              Send to Customer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

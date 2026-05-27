@@ -32,10 +32,16 @@ export const API_ENDPOINTS = {
     // Admin endpoints
     ADMIN: {
         ORDERS: `${API_BASE_URL}/admin/orders`,
+        REQUEST_APPROVAL: (id: string) => `${API_BASE_URL}/admin/orders/${id}/request-approval`,
+        PRODUCTS: {
+            ALL: `${API_BASE_URL}/admin/products`,
+            TOGGLE: (id: string) => `${API_BASE_URL}/admin/products/${id}/toggle-active`,
+        },
     },
 
     // Order endpoints
     ORDERS: {
+        BASE: `${API_BASE_URL}/api/orders`,
         MY_ORDERS: `${API_BASE_URL}/api/orders/my-orders`,
     },
 
@@ -81,6 +87,10 @@ export const API_ENDPOINTS = {
     // Contact endpoints
     CONTACT: {
         SUBMIT: `${API_BASE_URL}/api/contact`,
+    },
+    // Anime endpoints
+    ANIME: {
+        SEARCH: (query: string) => `${API_BASE_URL}/api/anime/search?q=${query}`,
     },
 } as const;
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 import { Menu, X, Globe, LogIn, LogOut, LayoutDashboard } from 'lucide-react';
 import { STORAGE_KEYS } from '@/constants/apiConstants';
 import { CartSheet } from '@/components/CartSheet';
@@ -10,6 +11,7 @@ const Header = () => {
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { language, setLanguage, t } = useLanguage();
+  const { currency, setCurrency, currencySymbol } = useCurrency();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -92,6 +94,19 @@ const Header = () => {
               <span>{language.toUpperCase()}</span>
             </Button>
 
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setCurrency(currency === 'INR' ? 'USD' : 'INR')}
+              className="flex items-center space-x-1"
+              id="currency-toggle-btn"
+            >
+              <span className="text-xs bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded border border-indigo-100 font-bold">
+                {currencySymbol}
+              </span>
+              <span>{currency}</span>
+            </Button>
+
             <CartSheet />
 
             {isLoggedIn ? (
@@ -155,15 +170,30 @@ const Header = () => {
                 </Link>
               )}
               <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={toggleLanguage}
-                  className="flex items-center space-x-1"
-                >
-                  <Globe className="h-4 w-4" />
-                  <span>{language.toUpperCase()}</span>
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={toggleLanguage}
+                    className="flex items-center space-x-1"
+                  >
+                    <Globe className="h-4 w-4" />
+                    <span>{language.toUpperCase()}</span>
+                  </Button>
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setCurrency(currency === 'INR' ? 'USD' : 'INR')}
+                    className="flex items-center space-x-1"
+                    id="mobile-currency-toggle-btn"
+                  >
+                    <span className="text-xs bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded border border-indigo-100 font-bold">
+                      {currencySymbol}
+                    </span>
+                    <span>{currency}</span>
+                  </Button>
+                </div>
 
                 {isLoggedIn ? (
                   <Button

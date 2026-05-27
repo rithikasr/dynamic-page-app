@@ -1,4 +1,4 @@
-﻿// import { useState } from 'react';
+// import { useState } from 'react';
 
 // import React, { useState, useRef } from 'react';
 // import { useParams } from 'react-router-dom';
@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogTitle } from "@mui/material";
 import { QRCodeCanvas } from "qrcode.react";
 import StripeBuyButton from "@/components/StripePayButton";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { API_ENDPOINTS, getAuthHeaders, STORAGE_KEYS } from "@/constants/apiConstants";
 import { addToCart } from "@/api/cart";
 import { useToast } from "@/components/ui/use-toast";
@@ -31,6 +32,7 @@ export default function ProductPage() {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { toast } = useToast();
+  const { currency, formatPrice } = useCurrency();
 
   const [product, setProduct] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [selectedColor, setSelectedColor] = useState("black");
@@ -83,7 +85,10 @@ export default function ProductPage() {
       const res = await fetch(API_ENDPOINTS.PAYMENT.CREATE_CHECKOUT_SESSION, {
         method: "POST",
         headers: getAuthHeaders(),
-        body: JSON.stringify({ productId: id }),
+        body: JSON.stringify({ 
+          productId: id,
+          currency: currency
+        }),
       });
 
       const data = await res.json();
@@ -177,7 +182,7 @@ export default function ProductPage() {
         <div>
           <h2 className="text-2xl font-bold mb-4">{product.name}</h2>
 
-          <p className="text-xl mb-4 font-semibold">â‚¹{product.price}</p>
+          <p className="text-xl mb-4 font-semibold">{formatPrice(product.price)}</p>
 
           {/* Color Picker */}
           <div className="mb-6">

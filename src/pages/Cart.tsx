@@ -16,6 +16,7 @@ import {
     CartCustomization,
 } from '@/api/cart';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -189,6 +190,7 @@ const Cart = () => {
     const navigate = useNavigate();
     const { toast } = useToast();
     const { t } = useLanguage();
+    const { currency, formatPrice } = useCurrency();
 
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
@@ -318,7 +320,10 @@ const Cart = () => {
             const res = await fetch(API_ENDPOINTS.PAYMENT.CART_CHECKOUT_SESSION, {
                 method: 'POST',
                 headers: getAuthHeaders(),
-                body: JSON.stringify({ cartItems: lineItems }),
+                body: JSON.stringify({ 
+                    cartItems: lineItems,
+                    currency: currency
+                }),
             });
 
             const data = await res.json();
@@ -434,7 +439,7 @@ const Cart = () => {
                                                 <div className="flex-1">
                                                     <div className="flex justify-between items-start">
                                                         <h3 className="font-semibold text-gray-800">{name}</h3>
-                                                        <p className="font-bold text-gray-900">₹{price}</p>
+                                                        <p className="font-bold text-gray-900">{formatPrice(price)}</p>
                                                     </div>
 
                                                     <p className="text-sm text-gray-500 mt-1">{t('cart.qty')}: {item.quantity}</p>
@@ -516,7 +521,7 @@ const Cart = () => {
                                                 <div className="flex-1">
                                                     <div className="flex justify-between items-start">
                                                         <h3 className="font-medium text-gray-800">{name}</h3>
-                                                        <p className="font-bold text-sm text-gray-900">₹{price}</p>
+                                                        <p className="font-bold text-sm text-gray-900">{formatPrice(price)}</p>
                                                     </div>
                                                     <p className="text-sm text-gray-500 mt-1">{t('cart.qty')}: {item.quantity}</p>
 
@@ -581,7 +586,7 @@ const Cart = () => {
                                                         <span className="truncate mr-2">
                                                             {name} {isCustom && '🎨'} × {item.quantity}
                                                         </span>
-                                                        <span className="flex-shrink-0">₹{price * item.quantity}</span>
+                                                        <span className="flex-shrink-0">{formatPrice(price * item.quantity)}</span>
                                                     </div>
                                                 );
                                             })}
@@ -590,7 +595,7 @@ const Cart = () => {
                                         <div className="border-t pt-3 mt-3 space-y-2">
                                             <div className="flex justify-between text-sm">
                                                 <span className="text-gray-600">{t('cart.subtotal')}</span>
-                                                <span>₹{total}</span>
+                                                <span>{formatPrice(total)}</span>
                                             </div>
                                             <div className="flex justify-between text-sm">
                                                 <span className="text-gray-600">{t('cart.shipping')}</span>
@@ -598,7 +603,7 @@ const Cart = () => {
                                             </div>
                                             <div className="flex justify-between font-bold text-lg border-t pt-2 mt-2">
                                                 <span>{t('cart.total')}</span>
-                                                <span>₹{total}</span>
+                                                <span>{formatPrice(total)}</span>
                                             </div>
                                         </div>
 
