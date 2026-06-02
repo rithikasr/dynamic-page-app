@@ -74,12 +74,14 @@ export const API_ENDPOINTS = {
     PRICING: {
         PHONE_CASE: `${API_BASE_URL}/api/pricing/phone-case`,
         T_SHIRT: `${API_BASE_URL}/api/pricing/t-shirt`,
+        WATER_BOTTLE: `${API_BASE_URL}/api/pricing/water-bottle`,
         // Admin endpoints
         ADMIN: {
             ALL: `${API_BASE_URL}/api/admin/pricing`,
             INITIALIZE: `${API_BASE_URL}/api/admin/pricing/initialize`,
             PHONE_CASE: `${API_BASE_URL}/api/admin/pricing/phone-case`,
             T_SHIRT: `${API_BASE_URL}/api/admin/pricing/t-shirt`,
+            WATER_BOTTLE: `${API_BASE_URL}/api/admin/pricing/water-bottle`,
             DELETE: (type: string) => `${API_BASE_URL}/api/admin/pricing/${type}`,
         },
     },

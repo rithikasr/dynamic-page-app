@@ -23,6 +23,9 @@ export interface CartCustomization {
     shirtType?: string | null;
     shirtSize?: string | null;
     shirtColor?: string | null;
+    bottleType?: string | null;
+    bottleColor?: string | null;
+    bottleSize?: string | null;
     hasCustomDesign?: boolean;
     price?: number | null;
 }

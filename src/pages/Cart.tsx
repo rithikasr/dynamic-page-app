@@ -79,6 +79,25 @@ const CustomizationBadge = ({ c }: { c: CartCustomization }) => {
                     Colour
                 </span>
             )}
+            {c.bottleType && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-600">
+                    💧 {c.bottleType}
+                </span>
+            )}
+            {c.bottleSize && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">
+                    Size: {c.bottleSize}
+                </span>
+            )}
+            {c.bottleColor && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">
+                    <span
+                        className="w-3 h-3 rounded-full border border-gray-300 inline-block"
+                        style={{ backgroundColor: c.bottleColor }}
+                    />
+                    Colour
+                </span>
+            )}
         </div>
     );
 };

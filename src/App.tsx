@@ -20,6 +20,7 @@ import AdminProducts from "./pages/admin/Products";
 import MyOrders from "@/pages/orders/MyOrders";
 import PhoneCaseCustomizer from "@/pages/PhoneCaseCustomizer";
 import TShirtCustomizer from "@/pages/TShirtCustomizer";
+import WaterBottleCustomizer from "@/pages/WaterBottleCustomizer";
 import PricingManagement from "@/pages/admin/PricingManagement";
 import AdminContactMessages from "./pages/admin/ContactMessages";
 import AdminModelRequests from "./pages/admin/ModelRequests";
@@ -56,6 +57,8 @@ const App = () => (
               <Route path="/customize-phone-case" element={<PhoneCaseCustomizer />} />
               <Route path="/customize-t-shirt/:productId" element={<TShirtCustomizer />} />
               <Route path="/customize-t-shirt" element={<TShirtCustomizer />} />
+              <Route path="/customize-water-bottle/:productId" element={<WaterBottleCustomizer />} />
+              <Route path="/customize-water-bottle" element={<WaterBottleCustomizer />} />
               {/*  Admin only — all share one login gate via sessionStorage */}
               <Route path="/admin/orders" element={<AdminAuthGuard><AdminOrders /></AdminAuthGuard>} />
               <Route path="/admin/products" element={<AdminAuthGuard><AdminProducts /></AdminAuthGuard>} />

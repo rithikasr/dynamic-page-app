@@ -121,7 +121,9 @@ const ExploreProducts = () => {
                               ? `/customize-phone-case/${product.id}`
                               : (product.name.toLowerCase().includes('t-shirt') || product.name.toLowerCase().includes('tshirt')
                                 ? `/customize-t-shirt/${product.id}`
-                                : `/product/${product.id}`)
+                                : (product.name.toLowerCase().includes('bottle')
+                                  ? `/customize-water-bottle/${product.id}`
+                                  : `/product/${product.id}`))
                           }
                           state={{ product }}
                         >

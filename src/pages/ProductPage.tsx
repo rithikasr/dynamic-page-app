@@ -234,12 +234,11 @@ export default function ProductPage() {
             {t('product.downloadDesign')}
           </Button>
 
-          {/* Add to Cart + Buy Now */}
+          {/* Add to Cart only */}
           <div className="flex flex-col gap-3 mt-6">
             <Button
               id="add-to-cart-btn"
-              className="w-full bg-white border border-purple-600 text-purple-700 hover:bg-purple-50"
-              variant="outline"
+              className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold h-12 rounded-xl"
               disabled={cartLoading}
               onClick={handleAddToCart}
             >
@@ -249,14 +248,6 @@ export default function ProductPage() {
                 <ShoppingCart className="h-4 w-4 mr-2" />
               )}
               {cartLoading ? t('product.adding') : t('product.addToCart')}
-            </Button>
-
-            <Button
-              id="buy-now-btn"
-              className="w-full bg-purple-600 hover:bg-purple-700 text-white"
-              onClick={handleBuy}
-            >
-              {t('product.buyNow')}
             </Button>
           </div>
         </div>

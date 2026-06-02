@@ -225,7 +225,7 @@ export default function AdminOrders() {
                     </p>
                     <div className="flex justify-between items-center mt-2">
                       <span className="text-sm font-semibold text-gray-700">
-                        {order.currency?.toLowerCase() === 'usd' ? '$' : '₹'}{order.total_amount}
+                        {order.currency?.toLowerCase() === 'usd' ? '$' : order.currency?.toLowerCase() === 'jpy' ? '¥' : '₹'}{order.total_amount}
                       </span>
                       <div className="flex gap-1">
                         <Badge
@@ -294,7 +294,7 @@ export default function AdminOrders() {
                 <div className="p-4 rounded-2xl bg-[#FCE7F3]">
                   <p className="text-sm text-pink-500">{t('admin.orders.total')}</p>
                   <p className="font-semibold text-pink-600">
-                    {active.currency?.toLowerCase() === 'usd' ? '$' : '₹'}{active.total_amount}
+                    {active.currency?.toLowerCase() === 'usd' ? '$' : active.currency?.toLowerCase() === 'jpy' ? '¥' : '₹'}{active.total_amount}
                   </p>
                 </div>
               </div>
@@ -426,7 +426,7 @@ export default function AdminOrders() {
                           )}
                         </div>
                         <p className="font-bold text-pink-600 ml-4">
-                          {active.currency?.toLowerCase() === 'usd' ? '$' : '₹'}{item.unit_price}
+                          {active.currency?.toLowerCase() === 'usd' ? '$' : active.currency?.toLowerCase() === 'jpy' ? '¥' : '₹'}{item.unit_price}
                         </p>
                       </div>
 

@@ -1384,23 +1384,15 @@ export default function TShirtCustomizer() {
                                 Edit More
                             </Button>
                             <Button
-                                id="buy-now-btn"
-                                onClick={handleBuy}
-                                className="flex-1 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white shadow-lg"
+                                id="add-to-cart-btn"
+                                onClick={handleAddToCart}
+                                disabled={cartLoading}
+                                className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg"
                             >
-                                <ShoppingCart className="mr-2 h-4 w-4" />
-                                Buy Now
+                                {cartLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShoppingCart className="mr-2 h-4 w-4" />}
+                                {cartLoading ? 'Adding to Cart...' : 'Add to Cart'}
                             </Button>
                         </div>
-                        <Button
-                            id="add-to-cart-btn"
-                            onClick={handleAddToCart}
-                            disabled={cartLoading}
-                            className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg"
-                        >
-                            {cartLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShoppingCart className="mr-2 h-4 w-4" />}
-                            {cartLoading ? 'Adding to Cart...' : 'Add to Cart'}
-                        </Button>
                     </div>
                 </DialogContent>
             </Dialog>

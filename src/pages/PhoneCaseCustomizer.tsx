@@ -1859,26 +1859,6 @@ export default function PhoneCaseCustomizer() {
                                 Edit More
                             </Button>
                             <Button
-                                onClick={handleBuy}
-                                className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg"
-                            >
-                                <ShoppingCart className="mr-2 h-4 w-4" />
-                                Buy Now
-                            </Button>
-                        </div>
-
-                        <div className="flex gap-3 w-full">
-                            {/* <Button
-                                id="save-for-later-btn"
-                                onClick={handleSaveForLater}
-                                disabled={cartLoading} 
-                                variant="outline"
-                                className="flex-1 border-2 border-purple-300 text-purple-700 hover:bg-purple-50"
-                            >
-                                {cartLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Bookmark className="mr-2 h-4 w-4" />}
-                                Save for Later
-                            </Button> */}
-                            <Button
                                 id="add-to-cart-btn"
                                 onClick={handleAddToCart}
                                 disabled={cartLoading}

@@ -249,7 +249,7 @@ export default function MyOrders() {
                     <div className="p-4 rounded-2xl bg-[#FCE7F3]">
                       <p className="text-sm text-pink-500">{t('orders.total')}</p>
                       <p className="font-semibold text-pink-600">
-                        {order.currency?.toLowerCase() === 'usd' ? '$' : '₹'}{order.total_amount} {order.currency?.toUpperCase()}
+                        {order.currency?.toLowerCase() === 'usd' ? '$' : order.currency?.toLowerCase() === 'jpy' ? '¥' : '₹'}{order.total_amount} {order.currency?.toUpperCase()}
                       </p>
                     </div>
                   </div>
@@ -377,7 +377,7 @@ export default function MyOrders() {
                         </div>
 
                         <p className="font-bold text-pink-600">
-                          {order.currency?.toLowerCase() === 'usd' ? '$' : '₹'}{item.unit_price}
+                          {order.currency?.toLowerCase() === 'usd' ? '$' : order.currency?.toLowerCase() === 'jpy' ? '¥' : '₹'}{item.unit_price}
                         </p>
                       </div>
                     ))}

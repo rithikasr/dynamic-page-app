@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 
-export type Currency = 'INR' | 'USD';
+export type Currency = 'INR' | 'USD' | 'JPY';
 
 interface CurrencyContextType {
   currency: Currency;
@@ -24,10 +24,15 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // 1 USD = 80 INR (rate = 0.0125)
   const exchangeRate = 0.0125;
+  // 1 INR = 1.8 JPY
+  const exchangeRateJPY = 1.8;
 
   const convertPrice = (priceInInr: number): number => {
     if (currency === 'USD') {
       return Math.round(priceInInr * exchangeRate * 100) / 100;
+    }
+    if (currency === 'JPY') {
+      return Math.round(priceInInr * exchangeRateJPY);
     }
     return priceInInr;
   };
@@ -37,10 +42,13 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (currency === 'USD') {
       return `$${converted.toFixed(2)}`;
     }
+    if (currency === 'JPY') {
+      return `¥${converted.toLocaleString()}`;
+    }
     return `₹${converted}`;
   };
 
-  const currencySymbol = currency === 'USD' ? '$' : '₹';
+  const currencySymbol = currency === 'USD' ? '$' : currency === 'JPY' ? '¥' : '₹';
 
   return (
     <CurrencyContext.Provider value={{ currency, setCurrency, convertPrice, formatPrice, currencySymbol }}>
