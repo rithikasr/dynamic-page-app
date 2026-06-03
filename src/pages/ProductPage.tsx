@@ -1,4 +1,4 @@
-﻿// import { useState } from 'react';
+// import { useState } from 'react';
 
 // import React, { useState, useRef } from 'react';
 // import { useParams } from 'react-router-dom';
@@ -20,9 +20,11 @@ import { Dialog, DialogContent, DialogTitle } from "@mui/material";
 import { QRCodeCanvas } from "qrcode.react";
 import StripeBuyButton from "@/components/StripePayButton";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { API_ENDPOINTS, getAuthHeaders, STORAGE_KEYS } from "@/constants/apiConstants";
 import { addToCart } from "@/api/cart";
 import { useToast } from "@/components/ui/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import { ShoppingCart, Loader2 } from "lucide-react";
 
 export default function ProductPage() {
@@ -30,8 +32,9 @@ export default function ProductPage() {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { toast } = useToast();
+  const { currency, formatPrice } = useCurrency();
 
-  const [product, setProduct] = useState<any>(null);
+  const [product, setProduct] = useState<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [selectedColor, setSelectedColor] = useState("black");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [cartLoading, setCartLoading] = useState(false);
@@ -66,7 +69,7 @@ export default function ProductPage() {
   if (!product) {
     return (
       <div className="h-screen flex justify-center items-center text-xl font-semibold">
-        Loading product...
+        {t('product.loadingProduct')}
       </div>
     );
   }
@@ -82,7 +85,10 @@ export default function ProductPage() {
       const res = await fetch(API_ENDPOINTS.PAYMENT.CREATE_CHECKOUT_SESSION, {
         method: "POST",
         headers: getAuthHeaders(),
-        body: JSON.stringify({ productId: id }),
+        body: JSON.stringify({ 
+          productId: id,
+          currency: currency
+        }),
       });
 
       const data = await res.json();
@@ -90,11 +96,11 @@ export default function ProductPage() {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        alert("Failed to create checkout session");
+        alert(t('common.error'));
       }
     } catch (error) {
       console.error("Checkout error:", error);
-      alert("Something went wrong");
+      alert(t('common.error'));
     }
   };
 
@@ -110,13 +116,19 @@ export default function ProductPage() {
     try {
       await addToCart(id, 1);
       toast({
-        title: 'ðŸ›’ Added to Cart!',
-        description: `${product?.name} has been added to your cart.`,
+        title: t('product.addedToCart'),
+        description: `${product?.name} ${t('product.addedDesc')}`,
+        action: (
+          <ToastAction altText={t('product.goToCart')} onClick={() => navigate('/cart')}>
+            {t('product.goToCart')}
+          </ToastAction>
+        ),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const err = error as Error;
       toast({
-        title: 'Error',
-        description: error.message || 'Failed to add to cart',
+        title: t('common.error'),
+        description: err.message || t('product.failedToAdd'),
         variant: 'destructive',
       });
     } finally {
@@ -150,7 +162,7 @@ export default function ProductPage() {
     <div className="max-w-7xl mx-auto px-4 py-10">
       {/* Page Title */}
       <h1 className="text-4xl font-bold mb-10 text-center">
-        Design Your {product.name}
+        {t('product.designYour')} {product.name}
       </h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
@@ -163,18 +175,18 @@ export default function ProductPage() {
             className="rounded-3xl border"
           />
 
-          <p className="mt-3 text-gray-500 text-sm">Live Preview</p>
+          <p className="mt-3 text-gray-500 text-sm">{t('product.livePreview')}</p>
         </div>
 
         {/* RIGHT SIDE */}
         <div>
           <h2 className="text-2xl font-bold mb-4">{product.name}</h2>
 
-          <p className="text-xl mb-4 font-semibold">â‚¹{product.price}</p>
+          <p className="text-xl mb-4 font-semibold">{formatPrice(product.price)}</p>
 
           {/* Color Picker */}
           <div className="mb-6">
-            <p className="font-semibold mb-2">Select Color</p>
+            <p className="font-semibold mb-2">{t('product.selectColor')}</p>
             <div className="flex gap-3">
               {["black", "white", "blue", "pink"].map((color) => (
                 <div
@@ -190,7 +202,7 @@ export default function ProductPage() {
 
           {/* Upload Image */}
           <div className="mb-6">
-            <p className="font-semibold mb-2">{t("uploadDesign")}</p>
+            <p className="font-semibold mb-2">{t('product.uploadDesign')}</p>
 
             <input
               type="file"
@@ -201,14 +213,14 @@ export default function ProductPage() {
             />
 
             <Button onClick={() => fileInputRef.current?.click()}>
-              Upload Image
+              {t('product.uploadImage')}
             </Button>
           </div>
 
           {/* Preview uploaded image */}
           {selectedImage && (
             <div className="mt-4">
-              <p className="font-semibold mb-2">{t("yourDesign")}</p>
+              <p className="font-semibold mb-2">{t('product.yourDesign')}</p>
               <img
                 src={selectedImage}
                 alt="Uploaded"
@@ -219,15 +231,14 @@ export default function ProductPage() {
 
           {/* Download Button */}
           <Button className="mt-6 w-full" onClick={handleDownload}>
-            Download Design
+            {t('product.downloadDesign')}
           </Button>
 
-          {/* Add to Cart + Buy Now */}
+          {/* Add to Cart only */}
           <div className="flex flex-col gap-3 mt-6">
             <Button
               id="add-to-cart-btn"
-              className="w-full bg-white border border-purple-600 text-purple-700 hover:bg-purple-50"
-              variant="outline"
+              className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold h-12 rounded-xl"
               disabled={cartLoading}
               onClick={handleAddToCart}
             >
@@ -236,15 +247,7 @@ export default function ProductPage() {
               ) : (
                 <ShoppingCart className="h-4 w-4 mr-2" />
               )}
-              {cartLoading ? 'Adding...' : 'Add to Cart'}
-            </Button>
-
-            <Button
-              id="buy-now-btn"
-              className="w-full bg-purple-600 hover:bg-purple-700 text-white"
-              onClick={handleBuy}
-            >
-              Buy Now
+              {cartLoading ? t('product.adding') : t('product.addToCart')}
             </Button>
           </div>
         </div>
@@ -255,7 +258,7 @@ export default function ProductPage() {
       {/* STRIPE CHECKOUT POPUP */}
       {/* --------------------------- */}
       <Dialog open={openCheckout} onClose={() => setOpenCheckout(false)}>
-        <DialogTitle>Complete Your Purchase</DialogTitle>
+        <DialogTitle>{t('product.completePurchase')}</DialogTitle>
         <DialogContent>
           <div className="flex flex-col items-center gap-4 py-4">
             <StripeBuyButton

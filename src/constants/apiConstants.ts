@@ -32,10 +32,16 @@ export const API_ENDPOINTS = {
     // Admin endpoints
     ADMIN: {
         ORDERS: `${API_BASE_URL}/admin/orders`,
+        REQUEST_APPROVAL: (id: string) => `${API_BASE_URL}/admin/orders/${id}/request-approval`,
+        PRODUCTS: {
+            ALL: `${API_BASE_URL}/admin/products`,
+            TOGGLE: (id: string) => `${API_BASE_URL}/admin/products/${id}/toggle-active`,
+        },
     },
 
     // Order endpoints
     ORDERS: {
+        BASE: `${API_BASE_URL}/api/orders`,
         MY_ORDERS: `${API_BASE_URL}/api/orders/my-orders`,
     },
 
@@ -59,19 +65,34 @@ export const API_ENDPOINTS = {
     PHONE_MODELS: {
         REQUEST: `${API_BASE_URL}/api/phone-models/request`,
     },
+    DEVICE_MODELS: {
+        BASE: `${API_BASE_URL}/api/device-models`,
+        BY_ID: (id: string) => `${API_BASE_URL}/api/device-models/${id}`,
+    },
 
     // Pricing endpoints
     PRICING: {
         PHONE_CASE: `${API_BASE_URL}/api/pricing/phone-case`,
         T_SHIRT: `${API_BASE_URL}/api/pricing/t-shirt`,
+        WATER_BOTTLE: `${API_BASE_URL}/api/pricing/water-bottle`,
         // Admin endpoints
         ADMIN: {
             ALL: `${API_BASE_URL}/api/admin/pricing`,
             INITIALIZE: `${API_BASE_URL}/api/admin/pricing/initialize`,
             PHONE_CASE: `${API_BASE_URL}/api/admin/pricing/phone-case`,
             T_SHIRT: `${API_BASE_URL}/api/admin/pricing/t-shirt`,
+            WATER_BOTTLE: `${API_BASE_URL}/api/admin/pricing/water-bottle`,
             DELETE: (type: string) => `${API_BASE_URL}/api/admin/pricing/${type}`,
         },
+    },
+
+    // Contact endpoints
+    CONTACT: {
+        SUBMIT: `${API_BASE_URL}/api/contact`,
+    },
+    // Anime endpoints
+    ANIME: {
+        SEARCH: (query: string) => `${API_BASE_URL}/api/anime/search?q=${query}`,
     },
 } as const;
 

@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { API_ENDPOINTS, getAuthHeaders } from '@/constants/apiConstants';
 import { AlertCircle, Check, Loader2, RefreshCw } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface TShirtType {
     id: string;
@@ -12,8 +13,13 @@ interface TShirtType {
     price: number;
 }
 
+import AdminNavbar from "@/components/admin/AdminNavbar";
+
 export default function AdminPricingPanel() {
+    const { t } = useLanguage();
     const [phoneCasePrice, setPhoneCasePrice] = useState(499);
+    const [perElementPrice, setPerElementPrice] = useState(50);
+    const [maxElementsForBasePrice, setMaxElementsForBasePrice] = useState(3);
     const [tshirtTypes, setTshirtTypes] = useState<TShirtType[]>([
         { id: 'half-sleeve', name: 'Rounded Neck (Half Sleeve)', price: 599 },
         { id: 'v-neck', name: 'V-Neck T-Shirt', price: 649 },
@@ -27,11 +33,7 @@ export default function AdminPricingPanel() {
     const [saving, setSaving] = useState<'phone' | 'tshirt' | null>(null);
     const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-    useEffect(() => {
-        fetchAllPricing();
-    }, []);
-
-    const fetchAllPricing = async () => {
+    const fetchAllPricing = useCallback(async () => {
         setLoading(true);
         try {
             // Fetch phone case pricing
@@ -39,6 +41,8 @@ export default function AdminPricingPanel() {
             const phoneCaseData = await phoneCaseRes.json();
             if (phoneCaseData.success && phoneCaseData.pricing) {
                 setPhoneCasePrice(phoneCaseData.pricing.basePrice);
+                setPerElementPrice(phoneCaseData.pricing.perElementPrice || 0);
+                setMaxElementsForBasePrice(phoneCaseData.pricing.maxElementsForBasePrice || 0);
             }
 
             // Fetch t-shirt pricing
@@ -53,7 +57,11 @@ export default function AdminPricingPanel() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        fetchAllPricing();
+    }, [fetchAllPricing]);
 
     const updatePhoneCasePrice = async () => {
         setSaving('phone');
@@ -61,14 +69,18 @@ export default function AdminPricingPanel() {
             const res = await fetch(API_ENDPOINTS.PRICING.ADMIN.PHONE_CASE, {
                 method: 'POST',
                 headers: getAuthHeaders(),
-                body: JSON.stringify({ basePrice: phoneCasePrice })
+                body: JSON.stringify({
+                    basePrice: phoneCasePrice,
+                    perElementPrice,
+                    maxElementsForBasePrice
+                })
             });
 
             const data = await res.json();
             if (data.success) {
-                showMessage('success', 'Phone case price updated successfully!');
+                showMessage('success', 'Phone case pricing updated successfully!');
             } else {
-                showMessage('error', 'Failed to update phone case price');
+                showMessage('error', 'Failed to update phone case pricing');
             }
         } catch (err) {
             console.error('Error updating phone case price:', err);
@@ -138,17 +150,19 @@ export default function AdminPricingPanel() {
     };
 
     return (
-        <div className="p-6 max-w-5xl mx-auto">
+        <div className="p-4 md:p-6 max-w-5xl mx-auto">
             <div className="mb-6">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">Pricing Management</h1>
-                <p className="text-gray-600">Configure pricing for custom products. Changes take effect immediately.</p>
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">{t('admin.pricing.title')}</h1>
+                <p className="text-gray-600">{t('admin.pricing.subtitle')}</p>
             </div>
+
+            <AdminNavbar />
 
             {/* Message Alert */}
             {message && (
                 <div className={`mb-6 p-4 rounded-lg flex items-center gap-2 ${message.type === 'success'
-                        ? 'bg-green-50 text-green-800 border border-green-200'
-                        : 'bg-red-50 text-red-800 border border-red-200'
+                    ? 'bg-green-50 text-green-800 border border-green-200'
+                    : 'bg-red-50 text-red-800 border border-red-200'
                     }`}>
                     {message.type === 'success' ? (
                         <Check className="h-5 w-5" />
@@ -160,7 +174,7 @@ export default function AdminPricingPanel() {
             )}
 
             {/* Action Buttons */}
-            <div className="mb-6 flex gap-3">
+            <div className="mb-6 flex flex-wrap gap-3">
                 <Button
                     onClick={fetchAllPricing}
                     variant="outline"
@@ -168,14 +182,14 @@ export default function AdminPricingPanel() {
                     className="flex items-center gap-2"
                 >
                     <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                    Refresh Pricing
+                    {t('admin.pricing.refresh')}
                 </Button>
                 <Button
                     onClick={initializePricing}
                     variant="outline"
                     disabled={loading}
                 >
-                    Initialize Default Pricing
+                    {t('admin.pricing.initialize')}
                 </Button>
             </div>
 
@@ -183,12 +197,12 @@ export default function AdminPricingPanel() {
                 {/* Phone Case Pricing */}
                 <Card className="p-6">
                     <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                        📱 Phone Case Pricing
+                        📱 {t('admin.pricing.phoneCaseTitle')}
                     </h2>
                     <div className="space-y-4">
                         <div>
                             <Label htmlFor="phonePrice" className="text-sm font-medium text-gray-700">
-                                Base Price (₹)
+                                {t('admin.pricing.basePrice')}
                             </Label>
                             <Input
                                 id="phonePrice"
@@ -200,8 +214,45 @@ export default function AdminPricingPanel() {
                                 step="1"
                             />
                             <p className="text-xs text-gray-500 mt-1">
-                                This price applies to all phone case models
+                                {t('admin.pricing.standardPrice').replace('{0}', String(maxElementsForBasePrice))}
                             </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <Label htmlFor="maxElements" className="text-sm font-medium text-gray-700">
+                                    {t('admin.pricing.freeElements')}
+                                </Label>
+                                <Input
+                                    id="maxElements"
+                                    type="number"
+                                    value={maxElementsForBasePrice}
+                                    onChange={(e) => setMaxElementsForBasePrice(Number(e.target.value))}
+                                    className="mt-1"
+                                    min="0"
+                                    step="1"
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="perElement" className="text-sm font-medium text-gray-700">
+                                    {t('admin.pricing.pricePerExtra')}
+                                </Label>
+                                <Input
+                                    id="perElement"
+                                    type="number"
+                                    value={perElementPrice}
+                                    onChange={(e) => setPerElementPrice(Number(e.target.value))}
+                                    className="mt-1"
+                                    min="0"
+                                    step="1"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg text-xs space-y-1 text-blue-800">
+                            <p className="font-semibold uppercase tracking-wider">{t('admin.pricing.exampleCalc')}</p>
+                            <p>• {maxElementsForBasePrice} elements: ₹{phoneCasePrice}</p>
+                            <p>• {maxElementsForBasePrice + 2} elements: ₹{phoneCasePrice} + (2 × ₹{perElementPrice}) = ₹{phoneCasePrice + (2 * perElementPrice)}</p>
                         </div>
                         <Button
                             onClick={updatePhoneCasePrice}
@@ -211,10 +262,10 @@ export default function AdminPricingPanel() {
                             {saving === 'phone' ? (
                                 <>
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    Updating...
+                                    {t('admin.pricing.updating')}
                                 </>
                             ) : (
-                                'Update Phone Case Price'
+                                t('admin.pricing.updatePhoneCase')
                             )}
                         </Button>
                     </div>
@@ -223,7 +274,7 @@ export default function AdminPricingPanel() {
                 {/* T-Shirt Pricing */}
                 <Card className="p-6">
                     <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                        👕 T-Shirt Pricing
+                        👕 {t('admin.pricing.tshirtTitle')}
                     </h2>
                     <div className="space-y-3 max-h-96 overflow-y-auto">
                         {tshirtTypes.map((type) => (
@@ -253,10 +304,10 @@ export default function AdminPricingPanel() {
                         {saving === 'tshirt' ? (
                             <>
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Updating...
+                                {t('admin.pricing.updating')}
                             </>
                         ) : (
-                            'Update All T-Shirt Prices'
+                            t('admin.pricing.updateTShirt')
                         )}
                     </Button>
                 </Card>
@@ -264,11 +315,14 @@ export default function AdminPricingPanel() {
 
             {/* Current Pricing Summary */}
             <Card className="p-6 mt-6 bg-gradient-to-br from-blue-50 to-indigo-50">
-                <h3 className="text-lg font-semibold mb-3 text-gray-900">Current Pricing Summary</h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <h3 className="text-lg font-semibold mb-3 text-gray-900">{t('admin.pricing.summary')}</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                     <div className="bg-white p-3 rounded-lg shadow-sm">
-                        <p className="text-xs text-gray-500 mb-1">Phone Case</p>
+                        <p className="text-xs text-gray-500 mb-1">{t('admin.pricing.phoneCase')}</p>
                         <p className="text-2xl font-bold text-blue-600">₹{phoneCasePrice}</p>
+                        <p className="text-[10px] text-gray-400 mt-1 line-clamp-1">
+                            +₹{perElementPrice} / {t('admin.pricing.freeElements').toLowerCase()} ({maxElementsForBasePrice}+)
+                        </p>
                     </div>
                     {tshirtTypes.map((type) => (
                         <div key={type.id} className="bg-white p-3 rounded-lg shadow-sm">
@@ -285,13 +339,13 @@ export default function AdminPricingPanel() {
             <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
                 <h4 className="font-semibold text-yellow-900 mb-2 flex items-center gap-2">
                     <AlertCircle className="h-4 w-4" />
-                    Important Notes
+                    {t('admin.pricing.importantNotes')}
                 </h4>
                 <ul className="text-sm text-yellow-800 space-y-1 list-disc list-inside">
-                    <li>Price changes take effect immediately for new orders</li>
-                    <li>Existing orders retain their original pricing</li>
-                    <li>All prices are in Indian Rupees (₹)</li>
-                    <li>Users will see updated prices after refreshing the customizer page</li>
+                    <li>{t('admin.pricing.note1')}</li>
+                    <li>{t('admin.pricing.note2')}</li>
+                    <li>{t('admin.pricing.note3')}</li>
+                    <li>{t('admin.pricing.note4')}</li>
                 </ul>
             </div>
         </div>

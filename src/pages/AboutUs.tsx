@@ -9,16 +9,15 @@ const AboutUs = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50">
       <Header />
-      
+
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Hero Section */}
         <div className="text-center mb-16">
           <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-            About Printy Glory
+            {t('about.title')}
           </h1>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            We believe every memory deserves to be cherished. That's why we've created 
-            a platform that transforms your favorite photos into beautiful, lasting keepsakes.
+            {t('about.subtitle')}
           </p>
         </div>
 
@@ -29,46 +28,39 @@ const AboutUs = () => {
               <Heart className="h-8 w-8 text-primary mr-4" />
               <h2 className="text-3xl font-bold text-gray-900">{t('about.brandStory')}</h2>
             </div>
-            
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               <div className="space-y-6">
                 <p className="text-lg text-gray-700 leading-relaxed">
-                  Founded in 2024, Printy Glory was born from a simple idea: everyone should be able 
-                  to turn their precious memories into tangible, beautiful products. Our founders, 
-                  passionate about both technology and craftsmanship, noticed a gap in the market 
-                  for high-quality, affordable custom products.
+                  {t('about.storyP1')}
                 </p>
                 <p className="text-lg text-gray-700 leading-relaxed">
-                  What started as a small project has grown into a platform trusted by thousands 
-                  of customers worldwide. We've helped people create everything from personalized 
-                  phone cases to custom mugs, each one telling a unique story.
+                  {t('about.storyP2')}
                 </p>
                 <p className="text-lg text-gray-700 leading-relaxed">
-                  Our commitment to quality, customer satisfaction, and innovation drives everything 
-                  we do. We're not just printing products; we're helping preserve memories and 
-                  create connections.
+                  {t('about.storyP3')}
                 </p>
               </div>
-              
+
               <div className="bg-gradient-to-br from-primary/10 to-primary-glow/10 rounded-2xl p-8 text-center">
                 <div className="text-6xl mb-4">🎨</div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-4">Our Journey</h3>
+                <h3 className="text-2xl font-bold text-gray-900 mb-4">{t('about.ourJourney')}</h3>
                 <div className="grid grid-cols-2 gap-4 text-center">
                   <div className="bg-white/50 rounded-lg p-4">
                     <div className="text-2xl font-bold text-primary">10K+</div>
-                    <div className="text-sm text-gray-600">Happy Customers</div>
+                    <div className="text-sm text-gray-600">{t('about.happyCustomers')}</div>
                   </div>
                   <div className="bg-white/50 rounded-lg p-4">
                     <div className="text-2xl font-bold text-primary">50K+</div>
-                    <div className="text-sm text-gray-600">Products Created</div>
+                    <div className="text-sm text-gray-600">{t('about.productsCreated')}</div>
                   </div>
                   <div className="bg-white/50 rounded-lg p-4">
                     <div className="text-2xl font-bold text-primary">15+</div>
-                    <div className="text-sm text-gray-600">Countries Served</div>
+                    <div className="text-sm text-gray-600">{t('about.countriesServed')}</div>
                   </div>
                   <div className="bg-white/50 rounded-lg p-4">
                     <div className="text-2xl font-bold text-primary">4.9★</div>
-                    <div className="text-sm text-gray-600">Customer Rating</div>
+                    <div className="text-sm text-gray-600">{t('about.customerRating')}</div>
                   </div>
                 </div>
               </div>
@@ -83,38 +75,35 @@ const AboutUs = () => {
               <Target className="h-8 w-8 text-primary mr-4" />
               <h2 className="text-3xl font-bold text-gray-900">{t('about.vision')}</h2>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="text-center">
                 <div className="bg-white/50 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
                   <Users className="h-10 w-10 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">Community First</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-3">{t('about.communityFirst')}</h3>
                 <p className="text-gray-700">
-                  We're building a global community of creators who celebrate their memories 
-                  through personalized products.
+                  {t('about.communityDesc')}
                 </p>
               </div>
-              
+
               <div className="text-center">
                 <div className="bg-white/50 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
                   <Award className="h-10 w-10 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">Quality Excellence</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-3">{t('about.qualityExcellence')}</h3>
                 <p className="text-gray-700">
-                  Every product we create meets our high standards for durability, 
-                  design, and customer satisfaction.
+                  {t('about.qualityDesc')}
                 </p>
               </div>
-              
+
               <div className="text-center">
                 <div className="bg-white/50 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
                   <Heart className="h-10 w-10 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">Meaningful Connections</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-3">{t('about.meaningfulConnections')}</h3>
                 <p className="text-gray-700">
-                  We help people create products that strengthen bonds and preserve 
-                  the moments that matter most.
+                  {t('about.meaningfulDesc')}
                 </p>
               </div>
             </div>
@@ -123,27 +112,27 @@ const AboutUs = () => {
 
         {/* Team Values */}
         <div className="text-center bg-white/80 backdrop-blur-sm rounded-3xl p-12 shadow-lg">
-          <h2 className="text-3xl font-bold text-gray-900 mb-8">Our Values</h2>
+          <h2 className="text-3xl font-bold text-gray-900 mb-8">{t('about.ourValues')}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="space-y-3">
               <div className="text-4xl">🚀</div>
-              <h3 className="font-semibold text-gray-900">Innovation</h3>
-              <p className="text-sm text-gray-600">Constantly improving our technology and processes</p>
+              <h3 className="font-semibold text-gray-900">{t('about.innovation')}</h3>
+              <p className="text-sm text-gray-600">{t('about.innovationDesc')}</p>
             </div>
             <div className="space-y-3">
               <div className="text-4xl">🤝</div>
-              <h3 className="font-semibold text-gray-900">Trust</h3>
-              <p className="text-sm text-gray-600">Building lasting relationships with our customers</p>
+              <h3 className="font-semibold text-gray-900">{t('about.trust')}</h3>
+              <p className="text-sm text-gray-600">{t('about.trustDesc')}</p>
             </div>
             <div className="space-y-3">
               <div className="text-4xl">🌍</div>
-              <h3 className="font-semibold text-gray-900">Sustainability</h3>
-              <p className="text-sm text-gray-600">Responsible practices for a better planet</p>
+              <h3 className="font-semibold text-gray-900">{t('about.sustainability')}</h3>
+              <p className="text-sm text-gray-600">{t('about.sustainabilityDesc')}</p>
             </div>
             <div className="space-y-3">
               <div className="text-4xl">💡</div>
-              <h3 className="font-semibold text-gray-900">Creativity</h3>
-              <p className="text-sm text-gray-600">Empowering self-expression through design</p>
+              <h3 className="font-semibold text-gray-900">{t('about.creativity')}</h3>
+              <p className="text-sm text-gray-600">{t('about.creativityDesc')}</p>
             </div>
           </div>
         </div>

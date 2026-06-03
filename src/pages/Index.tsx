@@ -1,26 +1,27 @@
 import Header from "@/components/Layout/Header";
 import Footer from "@/components/Layout/Footer";
-import { LanguageProvider } from "@/contexts/LanguageContext";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { ArrowRight, Sparkles, Heart, Star } from "lucide-react";
 import Stack from "@/components/Stack"; // TSX Stack component
 import { useState, useEffect } from "react";
-import { API_ENDPOINTS, getAuthHeaders } from "@/constants/apiConstants";
+import { API_ENDPOINTS, getAuthHeaders, STORAGE_KEYS } from "@/constants/apiConstants";
 
 
 interface Product {
   id: string;
   name: string;
-  price: string;
+  price: number;
    image?: string;
   stock: number;
 }
 
 const HomeContent = () => {
   const { t } = useLanguage();
+  const { formatPrice } = useCurrency();
 
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
 
@@ -34,13 +35,13 @@ useEffect(() => {
       });
 
       const data = await res.json();
-      const mapped = data.products.map((p: any) => ({
-  id: p._id,
-  name: p.name,
-  price: `From ₹${p.price}`,
-  image: p.image,
-  stock: p.stock,
-}));
+      const mapped = data.products.map((p: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+        id: p._id,
+        name: p.name,
+        price: p.price,
+        image: p.image,
+        stock: p.stock,
+      }));
 
 
       
@@ -91,7 +92,7 @@ useEffect(() => {
               <div className="text-left">
                 <div className="flex items-center space-x-2 mb-6">
                   <Sparkles className="h-6 w-6 text-primary" />
-                  <span className="text-primary font-semibold">Custom Design Studio</span>
+                  <span className="text-primary font-semibold">{t('hero.badge')}</span>
                 </div>
                 <h1 className="text-5xl md:text-7xl font-bold text-gray-900 mb-6 leading-tight">
                   {t('hero.title')}
@@ -101,8 +102,7 @@ useEffect(() => {
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4">
                   <Button size="lg" asChild>
-                    <Link to="/product/:id">
-                    {/* <Link to="/customize-phone-case"> */}
+                    <Link to="/explore">
                       {t('hero.cta')}
                       <ArrowRight className="ml-2 h-5 w-5" />
                     </Link>
@@ -112,6 +112,13 @@ useEffect(() => {
                       Explore Products
                     </Link>
                   </Button>
+                  {localStorage.getItem(STORAGE_KEYS.TOKEN) && (
+                    <Button variant="ghost" size="lg" asChild className="text-primary hover:text-primary-glow">
+                      <Link to="/my-orders">
+                        {t('nav.myOrders')}
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -135,10 +142,10 @@ useEffect(() => {
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
               <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-                Popular Products
+                {t('home.popularProducts')}
               </h2>
               <p className="text-xl text-gray-600">
-                Transform your memories into beautiful custom products
+                {t('home.popularSubtitle')}
               </p>
             </div>
             
@@ -162,7 +169,7 @@ useEffect(() => {
 </h3>
 
 <p className="text-primary font-bold mb-1">
-  {product.price}
+  From {formatPrice(product.price)}
 </p>
 
 {/* ✅ STOCK DISPLAY */}
@@ -172,8 +179,8 @@ useEffect(() => {
   }`}
 >
   {product.stock > 0
-    ? `${product.stock} left in stock`
-    : "Out of stock"}
+    ? `${product.stock} ${t('home.leftInStock')}`
+    : t('home.outOfStock')}
 </p>
 
 {/* ✅ BUTTON */}
@@ -191,7 +198,9 @@ useEffect(() => {
           ? `/customize-phone-case/${product.id}` 
           : (product.name.toLowerCase().includes('t-shirt') || product.name.toLowerCase().includes('tshirt') 
               ? `/customize-t-shirt/${product.id}` 
-              : `/product/${product.id}`)
+              : (product.name.toLowerCase().includes('bottle') 
+                  ? `/customize-water-bottle/${product.id}` 
+                  : `/product/${product.id}`))
       }
       state={{ product: product }}
     >
@@ -230,7 +239,7 @@ useEffect(() => {
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-16">
               <h2 className="text-4xl font-bold text-gray-900 mb-4">
-                Why Choose Printy Glory?
+                {t('home.whyChoose')}
               </h2>
             </div>
             
@@ -239,10 +248,9 @@ useEffect(() => {
                 <div className="bg-primary/10 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
                   <Heart className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">Premium Quality</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-3">{t('home.premiumQuality')}</h3>
                 <p className="text-gray-600">
-                  We use only the finest materials and latest printing technology 
-                  to ensure your custom products look amazing and last long.
+                  {t('home.premiumDesc')}
                 </p>
               </div>
               
@@ -250,10 +258,9 @@ useEffect(() => {
                 <div className="bg-primary/10 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
                   <Sparkles className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">Easy Design Process</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-3">{t('home.easyDesign')}</h3>
                 <p className="text-gray-600">
-                  Our intuitive design studio makes it simple to upload your photos 
-                  and preview your custom product in real-time.
+                  {t('home.easyDesignDesc')}
                 </p>
               </div>
               
@@ -261,10 +268,9 @@ useEffect(() => {
                 <div className="bg-primary/10 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
                   <Star className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">Fast Delivery</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-3">{t('home.fastDelivery')}</h3>
                 <p className="text-gray-600">
-                  Get your custom products delivered quickly with our expedited 
-                  production process and reliable shipping partners.
+                  {t('home.fastDeliveryDesc')}
                 </p>
               </div>
             </div>
@@ -276,11 +282,10 @@ useEffect(() => {
           <div className="max-w-4xl mx-auto text-center bg-gradient-to-r from-purple-500/10 to-pink-500/10 rounded-3xl p-12">
             <div className="text-6xl mb-6">🎁</div>
             <h2 className="text-4xl font-bold text-gray-900 mb-6">
-              Perfect Gift Ideas
+              {t('home.giftIdeas')}
             </h2>
             <p className="text-xl text-gray-600 mb-8">
-              Create meaningful gifts that show you care. Custom products make 
-              the perfect presents for birthdays, anniversaries, and special occasions.
+              {t('home.giftDesc')}
             </p>
             <Button size="lg" asChild>
               <Link to="/customize-phone-case">
@@ -298,11 +303,7 @@ useEffect(() => {
 };
 
 const Index = () => {
-  return (
-    <LanguageProvider>
-      <HomeContent />
-    </LanguageProvider>
-  );
+  return <HomeContent />;
 };
 
 export default Index;

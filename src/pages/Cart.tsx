@@ -15,19 +15,23 @@ import {
     CartProduct,
     CartCustomization,
 } from '@/api/cart';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 /** Extract product fields whether or not the product is populated. */
 const getProductInfo = (item: CartItem): { id: string; name: string; price: number; image: string } => {
+    const customPrice = item.customization?.price;
+
     if (typeof item.product === 'string') {
-        return { id: item.product, name: 'Product', price: 0, image: '' };
+        return { id: item.product, name: 'Product', price: customPrice ?? 0, image: '' };
     }
     const p = item.product as CartProduct;
     return {
         id: p._id,
         name: p.name,
-        price: p.price,
+        price: customPrice ?? p.price,
         image: Array.isArray(p.images) && p.images.length > 0 ? p.images[0] : '',
     };
 };
@@ -71,6 +75,25 @@ const CustomizationBadge = ({ c }: { c: CartCustomization }) => {
                     <span
                         className="w-3 h-3 rounded-full border border-gray-300 inline-block"
                         style={{ backgroundColor: c.shirtColor }}
+                    />
+                    Colour
+                </span>
+            )}
+            {c.bottleType && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-600">
+                    💧 {c.bottleType}
+                </span>
+            )}
+            {c.bottleSize && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">
+                    Size: {c.bottleSize}
+                </span>
+            )}
+            {c.bottleColor && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">
+                    <span
+                        className="w-3 h-3 rounded-full border border-gray-300 inline-block"
+                        style={{ backgroundColor: c.bottleColor }}
                     />
                     Colour
                 </span>
@@ -155,7 +178,7 @@ const ItemImage = ({
                 <img
                     src={designUrl}
                     alt={`Custom design for ${name}`}
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                    className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
                 />
                 {/* Zoom hint overlay */}
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-200 flex items-center justify-center">
@@ -185,6 +208,8 @@ const ItemImage = ({
 const Cart = () => {
     const navigate = useNavigate();
     const { toast } = useToast();
+    const { t } = useLanguage();
+    const { currency, formatPrice } = useCurrency();
 
     const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
@@ -203,16 +228,17 @@ const Cart = () => {
             const data = await getCart();
             setCartItems(data.cartItems);
             setSavedItems(data.savedForLater);
-        } catch (error: any) {
+        } catch (error) {
+            const err = error as Error;
             toast({
                 title: 'Error',
-                description: error.message || 'Failed to load cart',
+                description: err.message || 'Failed to load cart',
                 variant: 'destructive',
             });
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [toast]);
 
     useEffect(() => {
         const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
@@ -221,7 +247,7 @@ const Cart = () => {
             return;
         }
         fetchCart();
-    }, []);
+    }, [fetchCart, navigate]);
 
     // ── Cart total ──────────────────────────────────────────────────────────
 
@@ -239,8 +265,9 @@ const Cart = () => {
             await removeFromCart(productId, itemIndex);
             await fetchCart();
             toast({ title: '🗑️ Removed from cart' });
-        } catch (error: any) {
-            toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        } catch (error) {
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message, variant: 'destructive' });
         } finally {
             setActionLoading(null);
         }
@@ -253,8 +280,9 @@ const Cart = () => {
             await removeFromSaved(productId, itemIndex);
             await fetchCart();
             toast({ title: '🗑️ Removed from saved list' });
-        } catch (error: any) {
-            toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        } catch (error) {
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message, variant: 'destructive' });
         } finally {
             setActionLoading(null);
         }
@@ -267,8 +295,9 @@ const Cart = () => {
             await saveForLater(productId, itemIndex);
             await fetchCart();
             toast({ title: '💾 Saved for later' });
-        } catch (error: any) {
-            toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        } catch (error) {
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message, variant: 'destructive' });
         } finally {
             setActionLoading(null);
         }
@@ -281,8 +310,9 @@ const Cart = () => {
             await moveBackToCart(productId, itemIndex);
             await fetchCart();
             toast({ title: '🛒 Moved back to cart' });
-        } catch (error: any) {
-            toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        } catch (error) {
+            const err = error as Error;
+            toast({ title: 'Error', description: err.message, variant: 'destructive' });
         } finally {
             setActionLoading(null);
         }
@@ -309,7 +339,10 @@ const Cart = () => {
             const res = await fetch(API_ENDPOINTS.PAYMENT.CART_CHECKOUT_SESSION, {
                 method: 'POST',
                 headers: getAuthHeaders(),
-                body: JSON.stringify({ cartItems: lineItems }),
+                body: JSON.stringify({ 
+                    cartItems: lineItems,
+                    currency: currency
+                }),
             });
 
             const data = await res.json();
@@ -329,10 +362,11 @@ const Cart = () => {
             } else {
                 toast({ title: 'Error', description: 'No checkout URL returned', variant: 'destructive' });
             }
-        } catch (error: any) {
+        } catch (error) {
+            const err = error as Error;
             toast({
                 title: 'Error',
-                description: error.message || 'Something went wrong',
+                description: err.message || 'Something went wrong',
                 variant: 'destructive',
             });
         } finally {
@@ -347,7 +381,7 @@ const Cart = () => {
             <div className="min-h-screen flex items-center justify-center bg-gray-50">
                 <div className="flex flex-col items-center gap-3 text-gray-500">
                     <Loader2 className="h-8 w-8 animate-spin text-purple-600" />
-                    <p className="text-sm font-medium">Loading your cart...</p>
+                    <p className="text-sm font-medium">{t('cart.loadingCart')}</p>
                 </div>
             </div>
         );
@@ -367,9 +401,9 @@ const Cart = () => {
                 {/* Header */}
                 <div className="flex items-center gap-4 mb-8">
                     <Button variant="ghost" onClick={() => navigate(-1)} id="cart-back-btn">
-                        <ArrowLeft className="h-4 w-4 mr-2" /> Back
+                        <ArrowLeft className="h-4 w-4 mr-2" /> {t('common.back')}
                     </Button>
-                    <h1 className="text-3xl font-bold">Shopping Cart</h1>
+                    <h1 className="text-3xl font-bold">{t('cart.title')}</h1>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -381,20 +415,20 @@ const Cart = () => {
                         <div className="bg-white rounded-xl shadow-sm p-6">
                             <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                                 <ShoppingCart className="h-5 w-5 text-purple-600" />
-                                Cart Items ({cartItems.length})
+                                {t('cart.cartItems')} ({cartItems.length})
                             </h2>
 
                             {cartItems.length === 0 ? (
                                 <div className="text-center py-12 text-gray-400">
                                     <Package className="h-12 w-12 mx-auto mb-3 opacity-40" />
-                                    <p className="text-sm">Your cart is empty</p>
+                                    <p className="text-sm">{t('cart.empty')}</p>
                                     <Button
                                         variant="link"
                                         className="mt-2 text-purple-600"
                                         onClick={() => navigate('/explore')}
                                         id="explore-products-btn"
                                     >
-                                        Explore Products
+                                        {t('nav.explore')}
                                     </Button>
                                 </div>
                             ) : (
@@ -424,10 +458,10 @@ const Cart = () => {
                                                 <div className="flex-1">
                                                     <div className="flex justify-between items-start">
                                                         <h3 className="font-semibold text-gray-800">{name}</h3>
-                                                        <p className="font-bold text-gray-900">₹{price}</p>
+                                                        <p className="font-bold text-gray-900">{formatPrice(price)}</p>
                                                     </div>
 
-                                                    <p className="text-sm text-gray-500 mt-1">Qty: {item.quantity}</p>
+                                                    <p className="text-sm text-gray-500 mt-1">{t('cart.qty')}: {item.quantity}</p>
 
                                                     {/* Customization badges */}
                                                     {item.customization && (
@@ -448,7 +482,7 @@ const Cart = () => {
                                                             ) : (
                                                                 <Heart className="h-3 w-3 mr-1" />
                                                             )}
-                                                            Save for Later
+                                                            {t('cart.saveForLater')}
                                                         </Button>
 
                                                         <Button
@@ -479,7 +513,7 @@ const Cart = () => {
                             <div className="bg-white rounded-xl shadow-sm p-6">
                                 <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                                     <Archive className="h-5 w-5 text-indigo-500" />
-                                    Saved for Later ({savedItems.length})
+                                    {t('cart.savedForLater')} ({savedItems.length})
                                 </h2>
                                 <div className="space-y-4">
                                     {savedItems.map((item, idx) => {
@@ -506,9 +540,9 @@ const Cart = () => {
                                                 <div className="flex-1">
                                                     <div className="flex justify-between items-start">
                                                         <h3 className="font-medium text-gray-800">{name}</h3>
-                                                        <p className="font-bold text-sm text-gray-900">₹{price}</p>
+                                                        <p className="font-bold text-sm text-gray-900">{formatPrice(price)}</p>
                                                     </div>
-                                                    <p className="text-sm text-gray-500 mt-1">Qty: {item.quantity}</p>
+                                                    <p className="text-sm text-gray-500 mt-1">{t('cart.qty')}: {item.quantity}</p>
 
                                                     {/* Customization badges */}
                                                     {item.customization && (
@@ -525,7 +559,7 @@ const Cart = () => {
                                                             className="text-red-500 hover:text-red-700"
                                                             onClick={() => handleRemoveFromSaved(id, idx)}
                                                         >
-                                                            {isActing ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Remove'}
+                                                            {isActing ? <Loader2 className="h-3 w-3 animate-spin" /> : t('cart.remove')}
                                                         </Button>
 
                                                         <Button
@@ -540,7 +574,7 @@ const Cart = () => {
                                                             ) : (
                                                                 <ShoppingCart className="h-3 w-3 mr-1" />
                                                             )}
-                                                            Move to Cart
+                                                            {t('cart.moveToCart')}
                                                         </Button>
                                                     </div>
                                                 </div>
@@ -556,10 +590,10 @@ const Cart = () => {
                     <div className="lg:col-span-1">
                         <Card className="sticky top-6">
                             <CardContent className="p-6">
-                                <h2 className="text-xl font-semibold mb-4">Order Summary</h2>
+                                <h2 className="text-xl font-semibold mb-4">{t('cart.orderSummary')}</h2>
 
                                 {cartItems.length === 0 ? (
-                                    <p className="text-gray-400 text-sm text-center py-4">No items in cart</p>
+                                    <p className="text-gray-400 text-sm text-center py-4">{t('cart.noItemsInCart')}</p>
                                 ) : (
                                     <>
                                         <div className="space-y-2 mb-4">
@@ -571,7 +605,7 @@ const Cart = () => {
                                                         <span className="truncate mr-2">
                                                             {name} {isCustom && '🎨'} × {item.quantity}
                                                         </span>
-                                                        <span className="flex-shrink-0">₹{price * item.quantity}</span>
+                                                        <span className="flex-shrink-0">{formatPrice(price * item.quantity)}</span>
                                                     </div>
                                                 );
                                             })}
@@ -579,16 +613,16 @@ const Cart = () => {
 
                                         <div className="border-t pt-3 mt-3 space-y-2">
                                             <div className="flex justify-between text-sm">
-                                                <span className="text-gray-600">Subtotal</span>
-                                                <span>₹{total}</span>
+                                                <span className="text-gray-600">{t('cart.subtotal')}</span>
+                                                <span>{formatPrice(total)}</span>
                                             </div>
                                             <div className="flex justify-between text-sm">
-                                                <span className="text-gray-600">Shipping</span>
-                                                <span className="text-green-600 font-medium">Free</span>
+                                                <span className="text-gray-600">{t('cart.shipping')}</span>
+                                                <span className="text-green-600 font-medium">{t('cart.free')}</span>
                                             </div>
                                             <div className="flex justify-between font-bold text-lg border-t pt-2 mt-2">
-                                                <span>Total</span>
-                                                <span>₹{total}</span>
+                                                <span>{t('cart.total')}</span>
+                                                <span>{formatPrice(total)}</span>
                                             </div>
                                         </div>
 
@@ -602,10 +636,10 @@ const Cart = () => {
                                             {checkoutLoading ? (
                                                 <>
                                                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                                    Redirecting to Payment...
+                                                    {t('cart.redirecting')}
                                                 </>
                                             ) : (
-                                                'Proceed to Checkout'
+                                                t('cart.checkout')
                                             )}
                                         </Button>
                                     </>

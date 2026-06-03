@@ -3,10 +3,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { API_ENDPOINTS, STORAGE_KEYS } from "@/constants/apiConstants";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
 
   const [form, setForm] = useState({
     email: "",
@@ -28,7 +30,10 @@ const Login = () => {
       const res = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          email: form.email.toLowerCase()
+        }),
       });
 
       const data = await res.json();
@@ -38,13 +43,13 @@ const Login = () => {
         localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(data.user));
 
         const from = location.state?.from?.pathname || "/";
-        setMsg("Login successful! Redirecting...");
+        setMsg(t('login.successMsg'));
         setTimeout(() => navigate(from), 1500);
       } else {
-        setMsg(data.message || "Invalid credentials");
+        setMsg(data.message || t('login.invalidCreds'));
       }
     } catch (error) {
-      setMsg("Network error");
+      setMsg(t('login.networkError'));
     }
 
     setLoading(false);
@@ -54,13 +59,13 @@ const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-pink-50 to-yellow-50 p-4">
       <Card className="w-full max-w-md p-6 shadow-xl border-0 bg-white/80 backdrop-blur-md">
         <CardContent>
-          <h2 className="text-3xl font-bold mb-6 text-center">Login</h2>
+          <h2 className="text-3xl font-bold mb-6 text-center">{t('login.title')}</h2>
 
           {msg && <p className="mb-4 text-center text-primary">{msg}</p>}
 
           <form className="space-y-4" onSubmit={handleLogin}>
             <div>
-              <label className="block mb-1 font-medium">Email</label>
+              <label className="block mb-1 font-medium">{t('login.email')}</label>
               <input
                 type="email"
                 name="email"
@@ -71,7 +76,7 @@ const Login = () => {
             </div>
 
             <div>
-              <label className="block mb-1 font-medium">Password</label>
+              <label className="block mb-1 font-medium">{t('login.password')}</label>
               <input
                 type="password"
                 name="password"
@@ -84,20 +89,20 @@ const Login = () => {
                   to="/forgot-password"
                   className="text-sm text-pink-600 hover:text-pink-700 font-medium"
                 >
-                  Forgot Password?
+                  {t('login.forgotPassword')}
                 </Link>
               </div>
             </div>
 
             <Button className="w-full mt-4" disabled={loading}>
-              {loading ? "Logging in..." : "Login"}
+              {loading ? t('login.loggingIn') : t('login.loginBtn')}
             </Button>
           </form>
 
           <p className="text-center mt-6">
-            Don't have an account?{" "}
+            {t('login.noAccount')}{" "}
             <Link to="/register" className="text-primary font-semibold">
-              Register
+              {t('login.register')}
             </Link>
           </p>
         </CardContent>

@@ -16,13 +16,34 @@ export interface CartProduct {
 
 export interface CartCustomization {
     designImageUrl?: string | null;
+    designElements?: DesignElementData[] | null; // individual elements the user placed on the canvas
     productType?: string | null;      // 'phone-case' | 't-shirt'
     phoneModel?: string | null;
     caseColor?: string | null;
     shirtType?: string | null;
     shirtSize?: string | null;
     shirtColor?: string | null;
+    bottleType?: string | null;
+    bottleColor?: string | null;
+    bottleSize?: string | null;
     hasCustomDesign?: boolean;
+    price?: number | null;
+}
+
+/** Describes one element placed on the design canvas. */
+export interface DesignElementData {
+    id: string;
+    type: 'image' | 'text' | 'sticker';
+    content: string;       // base64 data-url for images, plain text for text/sticker
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+    scale: number;
+    fontSize?: number;
+    fontFamily?: string;
+    color?: string;
 }
 
 export interface CartItem {
